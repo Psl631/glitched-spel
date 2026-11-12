@@ -17,6 +17,42 @@
             --assembly-blue: #00ccff;
         }
 
+        .flag-choice {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+}
+
+.flag-choice svg {
+    width: 48px;
+    height: 32px;
+    display: block;
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+.flag-choice:hover {
+    transform: translateY(-3px) scale(1.1);
+    background: rgba(0, 255, 204, 0.15);
+    border-color: var(--assembly-cyan);
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+}
+
+.flag-choice.active {
+    border-color: var(--assembly-cyan);
+    background: rgba(0, 255, 204, 0.25);
+    box-shadow: 0 0 18px var(--assembly-cyan);
+    transform: scale(1.08);
+}
+
         body {
             background-color: var(--assembly-dark);
             background-image: radial-gradient(circle at 50% 30%, #1a0033 0%, var(--assembly-dark) 70%);
@@ -288,11 +324,12 @@
     <div class="monitor-frame">
         
         <div class="lang-selector">
-            <button class="lang-btn" onclick="setLanguage('sv')">SV</button>
-            <button class="lang-btn" onclick="setLanguage('no')">NO</button>
-            <button class="lang-btn" onclick="setLanguage('en')">EN</button>
-            <button class="lang-btn" onclick="setLanguage('fi')">FI</button>
-        </div>
+    <button class="lang-btn" onclick="setLanguage('sv')">SV</button>
+    <button class="lang-btn" onclick="setLanguage('da')">DA</button>
+    <button class="lang-btn" onclick="setLanguage('no')">NO</button>
+    <button class="lang-btn" onclick="setLanguage('en')">EN</button>
+    <button class="lang-btn" onclick="setLanguage('fi')">FI</button>
+</div>
 
         <div class="logo-container">
             <img src="glitched.png" alt="Station 24 Logo" class="assembly-logo">
@@ -355,6 +392,23 @@
                     </div>
                 </div>
                 <div class="card-sensory-warning severe" style="margin-top: 15px;" data-i18n="qwertySensory">
+                </div>
+            </div>
+
+            <!-- CYBER ARENA 3D (MONSTER SLAYER) -->
+            <div class="game-card high-intensity">
+                <div>
+                    <a href="tba/nytt-spel/arena_survival_3d.html" class="nav-link" data-i18n="cyberArenaTitle">> CYBER ARENA 3D</a>
+                    <div class="lang-tag lang-scan" data-i18n="langScanAvail">🇩🇰 🇳🇴 🇸🇪 Skandinavisk version tillgänglig</div>
+                    <div data-i18n="cyberArenaDesc" style="font-family: 'Montserrat', sans-serif; font-size: 0.95rem; color: #ffcccc; margin: 5px 0 16px 0; line-height: 1.5; font-weight: normal;">
+                        Förstapersons 3D-arenasurvival! Överlev vågor av monster, häxor och bossar med magiska kort, sköldar och tunga vapen.
+                    </div>
+                    <div class="meta-info">
+                        <span data-i18n="lblDiff">Svårighet</span>: <span class="tag-diff diff-hard" data-i18n="diffHard">Svår</span> (<span data-i18n="canAdjust">men kan justeras</span>) | <span data-i18n="lblAge">Åldersrek</span>: 7+
+                    </div>
+                </div>
+                <div class="card-sensory-warning severe" data-i18n="cyberArenaSensory">
+                    <b>🚨 SENSORISK RISK:</b> Snabba 3D-rörelser, skärmskak vid explosioner, blixteffekter (Flashbang) och blinkande varningar.
                 </div>
             </div>
 
@@ -640,6 +694,87 @@
             <a href="https://docs.google.com/document/d/1BbmSSWbVqmaiJwH5_fYP_SVQXu5zeGI94bjoaPfJ_jo/edit?usp=sharing" target="_blank" data-i18n="tourneyInfo">Turneringsinformation</a>
         </div>
     </div> 
+    <script>
+    (function() {
+        function renderEnglishCrashScreen(errorMsg, sourceFile, lineNo, colNo, stackTrace) {
+            // Prevent duplicate crash overlays
+            if (document.getElementById('hub-crash-screen')) return;
+
+            var showOverlay = function() {
+                var overlay = document.createElement('div');
+                overlay.id = 'hub-crash-screen';
+                overlay.style.cssText = [
+                    'position: fixed',
+                    'inset: 0',
+                    'z-index: 2147483647',
+                    'background: rgba(7, 1, 16, 0.97)',
+                    'backdrop-filter: blur(10px)',
+                    'display: flex',
+                    'align-items: center',
+                    'justify-content: center',
+                    'font-family: "Montserrat", sans-serif',
+                    'color: #ffffff',
+                    'padding: 20px',
+                    'box-sizing: border-box'
+                ].join(';');
+
+                var safeMsg = String(errorMsg || 'Unknown JavaScript Runtime Exception')
+                    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                var safeStack = String(stackTrace || ('at ' + (sourceFile || 'index.html') + ':' + (lineNo || 0) + ':' + (colNo || 0)))
+                    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                overlay.innerHTML =
+                    '<div style="max-width: 680px; width: 100%; background: #120024; border: 3px solid #ff0033; border-radius: 16px; padding: 28px; box-shadow: 0 0 45px rgba(255, 0, 51, 0.45);">' +
+                        '<div style="color: #ff0033; font-family: \'Press Start 2P\', monospace; font-size: 0.7rem; letter-spacing: 1px; margin-bottom: 10px;">' +
+                            '⚠️ CRITICAL SYSTEM EXCEPTION // HUB CRASHED' +
+                        '</div>' +
+                        '<h2 style="margin: 0 0 12px 0; font-size: 1.4rem; color: #ffffff;">' +
+                            'A JavaScript Error Occurred' +
+                        '</h2>' +
+                        '<p style="margin: 0 0 16px 0; font-size: 0.9rem; color: #d0c0e0; line-height: 1.5;">' +
+                            'The Station 24 Game Hub encountered an unexpected runtime error and halted execution to prevent further instability.' +
+                        '</p>' +
+                        '<div style="background: #05020a; border: 1px solid rgba(255, 0, 51, 0.5); border-radius: 8px; padding: 14px; font-family: monospace; font-size: 0.8rem; color: #ffcccc; max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; margin-bottom: 20px;">' +
+                            '<strong style="color: #ff0033;">[ERROR]:</strong> ' + safeMsg + '\n' +
+                            '<strong style="color: #00ffcc;">[LOCATION]:</strong> ' + (sourceFile || 'index.html') + ':' + (lineNo || 0) + ':' + (colNo || 0) + '\n' +
+                            '<span style="color: #887799;">----------------------------------------</span>\n' +
+                            safeStack +
+                        '</div>' +
+                        '<div style="display: flex; justify-content: flex-end; gap: 12px;">' +
+                            '<button onclick="location.reload()" style="background: #00ffcc; color: #070110; border: none; padding: 12px 24px; border-radius: 8px; font-family: \'Press Start 2P\', monospace; font-size: 0.75rem; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px rgba(0, 255, 204, 0.4);">' +
+                                'RELOAD HUB' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+
+                document.body.appendChild(overlay);
+            };
+
+            if (document.body) {
+                showOverlay();
+            } else {
+                window.addEventListener('DOMContentLoaded', showOverlay);
+            }
+        }
+
+        // Catch synchronous runtime errors and suppress red console errors
+        window.onerror = function(message, source, lineno, colno, error) {
+            var file = source ? source.split('/').pop() : 'index.html';
+            var stack = (error && error.stack) ? error.stack : null;
+            renderEnglishCrashScreen(message, file, lineno, colno, stack);
+            return true; // Suppresses default red error in browser console
+        };
+
+        // Catch unhandled Promise rejections and suppress red console errors
+        window.addEventListener('unhandledrejection', function(event) {
+            var reason = event.reason;
+            var msg = reason ? (reason.message || String(reason)) : 'Unhandled Promise Rejection';
+            var stack = (reason && reason.stack) ? reason.stack : null;
+            renderEnglishCrashScreen(msg, 'async_task', 0, 0, stack);
+            event.preventDefault(); // Suppresses default red error in browser console
+        });
+    })();
+    </script>
 
     <script>
         const translations = {
@@ -699,6 +834,9 @@
                 cyberTitle: "> STATION 24s CYBER-SANITIZER",
                 cyberDesc: "Fånga snälla filer och rensa bort virus i ett flytande, snabbt samlarspel signerat Station 24.",
                 cyberSensory: "<b>Sensorisk profil:</b> Glidande rörelsemönster med mjuka färgövergångar.",
+                cyberArenaTitle: "> CYBER ARENA 3D",
+                cyberArenaDesc: "Förstapersons 3D-arenasurvival! Överlev vågor av monster, häxor och bossar med magiska kort, sköldar och tunga vapen.",
+                cyberArenaSensory: "<b>🚨 SENSORISK RISK:</b> Snabba 3D-rörelser, skärmskak vid explosioner, blixteffekter (Flashbang) och blinkande varningar.",
                 reactionTitle: "> STATION 24s REAKTIONSSPEL",
                 reactionDesc: "Håll musen redo! Officiellt reflextest där du klickar så fort skärmen växlar färg.",
                 reactionSensory: "<b>Sensorisk profil:</b> Plötsliga, skarpa färgskiften (ex. rött till grönt) över hela skärmytan.",
@@ -709,6 +847,8 @@
                 memoryDesc: "Hitta matchande par och testa ditt fotografiska minne i lugn och ro.",
                 memorySensory: "<b>Sensorisk profil:</b> Lugnt gränssnitt med repeterande bildmönster.",
                 spamTitle: "> STATION 24s SPAM-KLICKER",
+                osWarnTitle: "⚠️ EJ WINDOWS-DATOR",
+osWarnDesc: "Du använder en enhet eller ett operativsystem som inte är Windows. Vissa 3D- och arkadspel i hubben är optimerade för Windows-datorer och kanske inte stöds fullt ut eller fungerar som förväntat.",
                 spamDesc: "Ren klick-hastighet! Hur många gånger hinner du spamma knappen innan tiden tar slut?",
                 spamSensory: "<b>Sensorisk profil:</b> Snabba talförändringar och repetitiva, mekaniska klickljud.",
                 overallWarnTitle: "⚠️ OVERALL SENSORISK VARNING & INFORMATION",
@@ -771,6 +911,9 @@ labyrintSensory: "<b>Sensorisk profil:</b> Lugn 2D-vy med mjuka rörelser. Låg 
                 hangmanDesc: "Det klassiske ordspillet i offisiell drakt. Gjett riktige bokstaver før du blir hengt!",
                 hangmanSensory: "<b>Sensorisk profil:</b> Statisk brukergrensesnitt. Lav visuell og auditiv belastning.",
                 baseDefTitle: "> STATION 24s BASE DEFENSE",
+                cyberArenaTitle: "> CYBER ARENA 3D",
+                cyberArenaDesc: "Førstepersons 3D-arenaoverlevelse! Overlev bølger av monstre, hekser og bosser med magiske kort, skjold og tunge våpen.",
+                cyberArenaSensory: "<b>🚨 SENSORISK RISIKO:</b> Raske 3D-bevegelser, skjermristing ved eksplosjoner, lyseffekter (Flashbang) og blinkende varsler.",
                 baseDefDesc: "Forsvar basen mot bølger av fiendtlige romskip med ditt offisielle forsvarstårn!",
                 baseDefSensory: "<b>Sensorisk profil:</b> Inneholder raske stroboskopeffekter, lysglimt og retropartikler ved eksplosjoner samt sporlys.",
                 bossTitle: "> STATION 24s BASE DEFENSE BOSS",
@@ -785,6 +928,8 @@ labyrintSensory: "<b>Sensorisk profil:</b> Lugn 2D-vy med mjuka rörelser. Låg 
                 cyberTitle: "> STATION 24s CYBER-SANITIZER",
                 cyberDesc: "Fang trygge filer og rens vekk virus i et smidig, raskt samlespill signert Station 24.",
                 cyberSensory: "<b>Sensorisk profil:</b> Glidende bevegelsesmønstre med myke fargeoverganger.",
+                osWarnTitle: "⚠️ IKKE EN WINDOWS-DATAMASKIN",
+osWarnDesc: "Du bruker en enhet eller et operativsystem som ikke er Windows. Enkelte 3D- og arkadespill i huben er optimalisert for Windows-PC og støttes kanskje ikke fullt ut.",
                 reactionTitle: "> STATION 24s REAKSJONSSPILL",
                 reactionDesc: "Hold musen klar! Offisiell reflekstest hvor du klikker så fort skjermen skifter farge.",
                 reactionSensory: "<b>Sensorisk profil:</b> Plutselige, skarpe fargeskifter (f.eks. rødt til grønt) over hele skjermen.",
@@ -815,11 +960,103 @@ labyrintSensory: "<b>Sensorisk profil:</b> Rolig 2D-oversikt med myke bevegelser
                 overallWarnText: "Enkelte av nettleserspillene i denne terminalen (spesielt Qwerty Defense, Retro Shooter og Base Defense Boss) inneholder raske 3D-bevegelser, intense lysfrekvenser, lasereffekter og stroboskopeffekter. Hvis du opplever ubehag, visuelt stress eller sensorisk overbelastning, trykk på [S] på tastaturet for øyeblikkelig nødstopp, eller kontakt crew for assistanse.",
                 tourneyInfo: "Turneringsinformasjon"
             },
+            da: {
+                docTitle: "Station 24s webspil-hub! // THE BOSS HQ",
+                mainTitle: "Station 24s webspil-hub!",
+                hubSubtitle: "Velkommen til Station 24s officielle arkade-kommandocentral! Her har vi samlet vores specialudviklede spil, designet til at sætte dine reflekser, din hardwareviden, din logik og dine hurtigskrivningsfingre på den ultimative prøve. Vælg et modul nedenfor, dominer highscore-listen og vis hvad du duer til!",
+                qwertyBadge: "OFFICIELT SPIL",
+                langEnAvail: "🌐 English version available",
+                langScanAvail: "🇩🇰 🇳🇴 🇸🇪 Skandinavisk version tilgængelig",
+                langSvOnly: "🇸🇪 Kun på svensk",
+                megaTitle: "> STATION 24s MEGA ARCADE",
+                megaDesc: "Den ultimative samling af retro-arkadespil og minispil i én samlet pakke! (Bemærk: Kun tilgængelig på svensk).",
+                megaSensory: "<b>Sensorisk profil:</b> Varierende retroeffekter afhængigt af spiltilstand. Lav til moderat visuel intensitet.",
+                pvpTitle: "> STATION 24s PVP ARENA",
+                pvpDesc: "Udfordr dine modstandere i realtidsdueller! Lynhurtig action, hvor reaktionsevne og præcision afgør, hvem der tager sejren.",
+                pvpSensory: "<b>🚨 SENSORISK RISIKO:</b> Hurtige kamerabevægelser, intense projektileffekter og blinkende træfindikatorer.",
+                qwertyDesc: "Dette er <b>Station 24s officielle webspil</b>, hvor man kan vinde flotte præmier, hvis man formår at holde maskotten QWERTY i live til en bestemt score! Beskyt QWERTY mod ondsindede virus- og fjendeangreb ved at skyde modstanderne!",
+                visitStation: "🔗 Besøg Station 24",
+                lblDiff: "Sværhedsgrad",
+                lblAge: "Aldersanbefaling",
+                lblPrize: "Præmiechance",
+                canAdjust: "kan justeres",
+                yesUpper: "JA! 🎁",
+                diffEasy: "Let",
+                diffMedium: "Mellem",
+                diffHard: "Svær",
+                diffExtreme: "EKSTREM (3D)",
+                qwertySensory: "<b>🚨 SENSORISK RISIKO:</b> Fuld stroboskop-inferno, rystende 3D-kamera, intense <b>laserstråler</b> samt dæmpede effekter ved gifttåge. Brug [S] på tastaturet til nødstop!",
+                derbyTitle: "> DERBY DASH",
+                derbyDesc: "Et hæsblæsende retro-derby og racerspil! Kæmp mod uret og modstanderne, styr igennem svingene og tag sejren i topfart.",
+                derbySensory: "<b>Sensorisk profil:</b> Hurtige bevægelser og hastighedsillusioner. Ingen skarpe lysglimt.",
+                triviaTitle: "> TRIVIA QUIZ",
+                cyberArenaTitle: "> CYBER ARENA 3D",
+                osWarnTitle: "⚠️ IKKE EN WINDOWS-COMPUTER",
+osWarnDesc: "Du bruger en enhed eller et styresystem, der ikke er Windows. Visse 3D- og arkadespil i hubben er optimeret til Windows-computere og understøttes muligvis ikke fuldt ud.",
+                cyberArenaDesc: "Førstepersons 3D-arenaoverlevelse! Overlev bølger af monstre, hekse og bosser med magiske kort, skjolde og tunge våben.",
+                cyberArenaSensory: "<b>🚨 SENSORISK RISIKO:</b> Hurtige 3D-bevægelser, skærmrystelser ved eksplosioner, lyseffekter (Flashbang) og blinkende advarsler.",
+                triviaDesc: "Test din almenviden og popkulturviden i Station 24s store quiz! Svar rigtigt under tidspres.",
+                triviaSensory: "<b>Sensorisk profil:</b> Tekstbaseret brugerflade med bløde overgange og diskrete lydnotifikationer.",
+                shooterTitle: "> RETRO SHOOTER",
+                shooterDesc: "Klassisk arkade-shoot 'em up i ægte 80'er-stil! Udryd bølger af fjendtlige rumskibe og undvig projektiler.",
+                shooterSensory: "<b>🚨 SENSORISK RISIKO:</b> Indeholder hurtige partikeleffekter, hyppig projektilild og blinkende eksplosioner.",
+                quizTitle: "> STATION 24s OFFICIELLE QUIZ",
+                quizDesc: "Svar på snedige spørgsmål og test din IT- og gamingviden i Station 24s egen quiz!",
+                quizSensory: "<b>Sensorisk profil:</b> Meget tekst. Ingen bevægelige lys, men indeholder skarpe lydeffekter med et lyst \"pling\" ved rigtigt svar og en høj \"BZZZZT\"-lyd ved fejl.",
+                hangmanTitle: "> STATION 24s HÆNGE MAND",
+                hangmanDesc: "Det klassiske ordspil i officiel udgave. Gæt de rigtige bogstaver, før du bliver hængt!",
+                hangmanSensory: "<b>Sensorisk profil:</b> Statisk UI. Lav visuel og auditiv belastning.",
+                baseDefTitle: "> STATION 24s BASE DEFENSE",
+                baseDefDesc: "Forsvar basen mod bølger af fjendtlige rumskibe med dit officielle forsvarstårn!",
+                baseDefSensory: "<b>Sensorisk profil:</b> Indeholder hurtige stroboskopeffekter, lysglimt og retropartikler ved eksplosioner samt sporlys.",
+                bossTitle: "> STATION 24s BASE DEFENSE BOSS",
+                bossDesc: "Slutkampen! Tag kampen op mod det gigantiske moderskib i et intenst opgør.",
+                bossSensory: "<b>🚨 SENSORISK RISIKO:</b> Indeholder kraftige stroboskopeffekter, intense <b>lasereffekter</b>, blinkende boss-skjolde og vedvarende lysglimt ved træf.",
+                mathTitle: "> STATION 24s MATH MAYHEM",
+                mathDesc: "Hovedregning under ekstremt tidspres! Løs regnestykkerne inden alarmen rammer nul. Pas på pludselige alarmer, der skal snoozes!",
+                mathSensory: "<b>Sensorisk profil:</b> Højt tidspres med pulserende advarselsklokker.",
+                aimTitle: "> STATION 24s AIM TRAINER",
+                aimDesc: "Ram målene så hurtigt du kan. Den officielle opvarmning for FPS- og e-sportsudøvere!",
+                aimSensory: "<b>Sensorisk profil:</b> Hurtige målbevægelser og mikromønstre.",
+                cyberTitle: "> STATION 24s CYBER-SANITIZER",
+                cyberDesc: "Fang sikre filer og rens virus væk i et flydende, hurtigt samlerspil signeret Station 24.",
+                cyberSensory: "<b>Sensorisk profil:</b> Glidende bevægelsesmønstre med bløde farveovergange.",
+                reactionTitle: "> STATION 24s REAKTIONSSPIL",
+                reactionDesc: "Hold musen klar! Officiel reflekstest, hvor du klikker så snart skærmen skifter farve.",
+                reactionSensory: "<b>Sensorisk profil:</b> Pludselige, markante farveskift (f.eks. rød til grøn) over hele skærmen.",
+                kwTitle: "> STATION 24s KEYBOARD WARRIOR",
+                kwDesc: "Skriv eller tab! Hamr ordene ind på tastaturet, før de rammer bunden.",
+                kwSensory: "<b>Sensorisk profil:</b> Meget høj fysisk klikkefrekvens, tekst der bevæger sig hurtigt nedad.",
+                memoryTitle: "> STATION 24s MEMORY",
+                memoryDesc: "Find matchende par og test din fotografiske hukommelse i fred og ro.",
+                memorySensory: "<b>Sensorisk profil:</b> Rolig brugerflade med gentagne billedmønstre.",
+                spamTitle: "> STATION 24s SPAM-KLIKKER",
+                spamDesc: "Ren klikhastighed! Hvor mange gange kan du nå at spamme knappen, før tiden rinder ud?",
+                spamSensory: "<b>Sensorisk profil:</b> Hurtige talændringer og monotone, mekaniske kliklyde.",
+                dreadTitle: "> DREAD-YACHT: SKYSHIP DEFENSE",
+                dreadDesc: "Forsvar luftskibet Dread-Yacht mod angribende spøgelsesflåder! Hold skjoldene oppe og affyr kanonerne.",
+                dreadSensory: "<b>🚨 SENSORISK RISIKO:</b> Skarpe lysglimt ved kanonskud, hurtige luftbevægelser og hyppige eksplosionseffekter.",
+                bossBattleTitle: "> BOSS BATTLE ARCADE",
+                bossBattleDesc: "Klassisk arkadeskydeturnering! Ram bossens svage punkter under tidspres og saml point for at vinde præmier.",
+                bossBattleSensory: "<b>🚨 SENSORISK RISIKO:</b> Hurtige projektiler, pulserende boss-skjolde og blinkende træfeffekter.",
+                antiSmileTitle: "> ANTI-SMILE CHALLENGE",
+                antiSmileDesc: "Kan du holde masken? Et underholdende reaktions- og fokusspil signeret Station 24.",
+                antiSmileSensory: "<b>Sensorisk profil:</b> Rolig visuel profil, fokus på timing og koncentration.",
+                labyrintTitle: "> STATION 24s LABYRINT",
+                labyrintDesc: "Naviger gennem den snoede labyrint! Find den rigtige vej ud til målet uden at fare vild i blindgyder.",
+                labyrintSensory: "<b>Sensorisk profil:</b> Roligt 2D-overblik med bløde bevægelser. Lav sensorisk belastning.",
+                overallWarnTitle: "⚠️ GENEREL SENSORISK ADVARSEL & INFORMATION",
+                overallWarnText: "Visse af browserspillene i denne terminal (især Qwerty Defense, Retro Shooter og Base Defense Boss) indeholder hurtige 3D-bevægelser, intense lysfrekvenser, lasereffekter og stroboskopeffekter. Hvis du oplever ubehag, visuel stress eller sensorisk overbelastning, tryk på [S] på tastaturet for akut nødstop, eller kontakt crew for assistance.",
+                tourneyInfo: "Turneringsinformation"
+            },
             en: {
                 docTitle: "Station 24 Web Games Hub! // THE BOSS HQ",
                 mainTitle: "Station 24 Web Games Hub!",
                 hubSubtitle: "Welcome to Station 24's official arcade command center! Here we have gathered our custom games, designed to put your reflexes, hardware knowledge, logic, and speed-typing fingers to the ultimate test. Select a module below, dominate the high score leaderboard, and show what you've got!",
                 qwertyBadge: "OFFICIAL GAME",
+                cyberArenaTitle: "> CYBER ARENA 3D",
+                cyberArenaDesc: "First-person 3D arena survival! Survive waves of monsters, witches, and bosses using magic cards, shields, and heavy weapons.",
+                cyberArenaSensory: "<b>🚨 SENSORY WARNING:</b> Fast 3D motion, screen shake on explosions, flashbang effects, and flashing warning indicators.",
                 langEnAvail: "🌐 English version available",
                 langScanAvail: "🇩🇰 🇳🇴 🇸🇪 Scandinavian version available",
                 langSvOnly: "🇸🇪 Swedish only",
@@ -869,6 +1106,8 @@ labyrintSensory: "<b>Sensorisk profil:</b> Rolig 2D-oversikt med myke bevegelser
                 aimDesc: "Hit the targets as fast as you can. Station 24's official warm-up for FPS and esports pros!",
                 aimSensory: "<b>Sensory Profile:</b> Fast target motion and moving micro-patterns.",
                 cyberTitle: "> STATION 24'S CYBER-SANITIZER",
+                osWarnTitle: "⚠️ NON-WINDOWS SYSTEM DETECTED",
+osWarnDesc: "You are not using a Windows PC. Several 3D and arcade games in this hub are built and optimized for Windows computers and may not be fully supported on your device.",
                 cyberDesc: "Catch clean files and purge viruses in a smooth, fast collection game created by Station 24.",
                 cyberSensory: "<b>Sensory Profile:</b> Smooth movement patterns with soft color transitions.",
                 reactionTitle: "> STATION 24'S REACTION GAME",
@@ -902,6 +1141,8 @@ labyrintSensory: "<b>Sensory Profile:</b> Calm 2D overhead view with smooth moti
             fi: {
                 docTitle: "Station 24 verkkopelikeskus! // THE BOSS HQ",
                 mainTitle: "Station 24n verkkopelikeskus!",
+                osWarnTitle: "⚠️ EI WINDOWS-TIETOKONE",
+osWarnDesc: "Käytät laitetta tai käyttöjärjestelmää, joka ei ole Windows. Osa hubin 3D- ja arkadipeleistä on optimoitu Windows-tietokoneille, eivätkä ne välttämättä toimi täysin laitteellasi.",
                 hubSubtitle: "Tervetuloa Station 24n viralliseen arkadikomentokeskukseen! Tänne olemme koonneet erikoiskehitetyt pelimme, jotka laittavat reaktiosi, laitteistotietoutesi, logiikkasi ja kirjoitusnopeutesi äärimmäiseen testiin. Valitse moduuli alta, hallitse hi-score-listaa ja näytä taitosi!",
                 qwertyBadge: "VIRALLINEN PELI",
                 langEnAvail: "🌐 Englanninkielinen versio saatavilla",
@@ -929,6 +1170,9 @@ labyrintSensory: "<b>Sensory Profile:</b> Calm 2D overhead view with smooth moti
                 derbyDesc: "Vauhdikas retro-derby ja ajopeli! Kisaa kelloa ja kilpailijoita vastaan ja aja voittoon täydellä vauhdilla.",
                 derbySensory: "<b>Aistiprofiili:</b> Nopeaa liikettä ja nopeusilluusioita. Ei voimakkaita valovälähdyksiä.",
                 triviaTitle: "> TRIVIA QUIZ",
+                cyberArenaTitle: "> CYBER ARENA 3D",
+                cyberArenaDesc: "Ensimmäisen persoonan 3D-areenaselviytyminen! Selviydy hirviö-, noita- ja pomoaalloista taikakorttien, kilpien ja raskaiden aseiden avulla.",
+                cyberArenaSensory: "<b>🚨 AISTIVAROITUS:</b> Nopeaa 3D-liikettä, ruudun tärinää räjähdyksissä, välähdysefektejä ja vilkkuvia varoituksia.",
                 triviaDesc: "Testaa yleistietosi ja popkulttuuritietämyksesi Station 24n suuressa visailussa aikapaineen alla!",
                 triviaSensory: "<b>Aistiprofiili:</b> Tekstipohjainen käyttöliittymä pehmeillä siirtymillä ja hillityillä äänimerkeillä.",
                 shooterTitle: "> RETRO SHOOTER",
@@ -1005,47 +1249,121 @@ labyrintSensory: "<b>Aistiprofiili:</b> Rauhallinen 2D-näkymä ja pehmeät liik
             });
         }
 
-        function detectSupportedLanguage() {
-            const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
-            
-            if (browserLang.startsWith('sv')) return 'sv';
-            if (browserLang.startsWith('no') || browserLang.startsWith('nb') || browserLang.startsWith('nn')) return 'no';
-            if (browserLang.startsWith('fi')) return 'fi';
-            if (browserLang.startsWith('en')) return 'en';
-            
-            return null;
-        }
+        // Håller koll på vilket språk som är markerat i dialogrutan
+let tempSelectedLang = 'sv';
 
-        function chooseAndCloseModal(lang) {
-            setLanguage(lang);
-            const modal = document.getElementById('langModal');
-            if (modal) {
-                modal.style.display = 'none';
-            }
-        }
+const langNames = {
+    sv: "Svenska",
+    da: "Dansk",
+    no: "Norsk",
+    fi: "Suomi",
+    en: "English"
+};
 
-        window.addEventListener('DOMContentLoaded', () => {
-            const detected = detectSupportedLanguage();
-            
-            if (detected) {
-                setLanguage(detected);
-            } else {
-                setLanguage('en');
-                const modal = document.getElementById('langModal');
-                if (modal) {
-                    modal.style.display = 'flex';
-                }
-            }
-        });
+function selectFlag(lang, btnElement) {
+    tempSelectedLang = lang;
+    
+    // Markera vald knapp visuellt
+    document.querySelectorAll('.flag-choice').forEach(b => b.classList.remove('active'));
+    if (btnElement) {
+        btnElement.classList.add('active');
+    }
+    
+    // Uppdatera texten under flaggorna
+    const display = document.getElementById('selectedLangDisplay');
+    if (display) {
+        display.innerText = langNames[lang] || lang.toUpperCase();
+    }
+}
+
+function confirmLanguageSelection() {
+    setLanguage(tempSelectedLang);
+    
+    const modal = document.getElementById('langModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    
+    // Kontrollera operativsystem direkt när språket är valt
+    checkAndShowOsWarning();
+}
+
+function detectSupportedLanguage() {
+    const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    
+    if (browserLang.startsWith('sv')) return 'sv';
+    if (browserLang.startsWith('da')) return 'da'; // Känner nu av danska direkt!
+    if (browserLang.startsWith('no') || browserLang.startsWith('nb') || browserLang.startsWith('nn')) return 'no';
+    if (browserLang.startsWith('fi')) return 'fi';
+    
+    return null; // Övriga språk öppnar flaggvalsmenyn
+}
+
+function isWindowsDesktop() {
+    const ua = navigator.userAgent || '';
+    const platform = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
+    
+    // Kontrollera att det är Windows och INTE Windows Phone
+    const isWin = /windows nt/i.test(ua) || platform.includes('win');
+    const isPhone = /windows phone|iemobile|mobile|tablet|android|iphone|ipad/i.test(ua);
+    
+    return isWin && !isPhone;
+}
+
+function checkAndShowOsWarning() {
+    // Visa ingenting om det redan är en Windows-dator eller om användaren redan klickat OK under sessionen
+    if (isWindowsDesktop() || sessionStorage.getItem('os_warn_dismissed') === '1') {
+        return;
+    }
+
+    const currentLang = document.documentElement.lang || 'sv';
+    const t = translations[currentLang] || translations.en;
+
+    const titleEl = document.getElementById('osWarnTitle');
+    const descEl = document.getElementById('osWarnDesc');
+    if (titleEl && t.osWarnTitle) titleEl.innerText = t.osWarnTitle;
+    if (descEl && t.osWarnDesc) descEl.innerText = t.osWarnDesc;
+
+    const modal = document.getElementById('osWarningModal');
+    if (modal) {
+        modal.style.display = 'flex';
+    }
+}
+
+function closeOsWarningModal() {
+    sessionStorage.setItem('os_warn_dismissed', '1');
+    const modal = document.getElementById('osWarningModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const detected = detectSupportedLanguage();
+    
+    if (detected) {
+        setLanguage(detected);
+        // Visa OS-varningen direkt om datorn inte kör Windows
+        checkAndShowOsWarning();
+    } else {
+        setLanguage('en');
+        const modal = document.getElementById('langModal');
+        if (modal) {
+            modal.style.display = 'flex';
+            const defaultFlag = modal.querySelector('.flag-choice');
+            selectFlag('sv', defaultFlag);
+        }
+    }
+});
     </script>
-    <!-- SELECT LANGUAGE MODAL (visas endast om språket inte stöds) -->
+<!-- SELECT LANGUAGE MODAL MED RITADE SVG-FLAGGOR -->
 <div id="langModal" style="
     display: none;
     position: fixed;
     top: 0; left: 0;
     width: 100vw; height: 100vh;
-    background: rgba(5, 2, 10, 0.85);
-    backdrop-filter: blur(8px);
+    background: rgba(5, 2, 10, 0.9);
+    backdrop-filter: blur(10px);
     z-index: 9999;
     justify-content: center;
     align-items: center;
@@ -1053,25 +1371,141 @@ labyrintSensory: "<b>Aistiprofiili:</b> Rauhallinen 2D-näkymä ja pehmeät liik
     <div style="
         background: #0d011a;
         border: 3px solid var(--assembly-cyan);
-        box-shadow: 0 0 30px rgba(0, 255, 204, 0.4);
-        padding: 30px;
-        border-radius: 16px;
+        box-shadow: 0 0 35px rgba(0, 255, 204, 0.45);
+        padding: 35px 25px;
+        border-radius: 18px;
         text-align: center;
-        max-width: 420px;
+        max-width: 500px;
         width: 90%;
     ">
-        <h2 style="font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #fff; margin-bottom: 15px; text-shadow: 0 0 8px var(--assembly-cyan);">
+        <h2 style="font-family: 'Press Start 2P', monospace; font-size: 1.1rem; color: #fff; margin-bottom: 12px; text-shadow: 0 0 10px var(--assembly-cyan); letter-spacing: 1px;">
             SELECT LANGUAGE
         </h2>
         <p style="font-family: 'Montserrat', sans-serif; font-size: 0.9rem; color: #b3a0c9; margin-bottom: 25px; line-height: 1.5;">
-            Your system language is not directly supported. Please choose your preferred language:
+            Choose your preferred language:
         </p>
-        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-            <button class="lang-btn" style="padding: 10px 16px; font-size: 0.85rem;" onclick="chooseAndCloseModal('sv')">Svenska</button>
-            <button class="lang-btn" style="padding: 10px 16px; font-size: 0.85rem;" onclick="chooseAndCloseModal('en')">English</button>
-            <button class="lang-btn" style="padding: 10px 16px; font-size: 0.85rem;" onclick="chooseAndCloseModal('no')">Norsk</button>
-            <button class="lang-btn" style="padding: 10px 16px; font-size: 0.85rem;" onclick="chooseAndCloseModal('fi')">Suomi</button>
+
+        <!-- SVG-flaggor med hover-tooltip och val -->
+        <div style="display: flex; gap: 12px; justify-content: center; align-items: center; margin-bottom: 25px; flex-wrap: wrap;">
+            
+            <!-- SVENSKA -->
+            <button type="button" class="flag-choice" onclick="selectFlag('sv', this)" title="Svenska">
+                <svg viewBox="0 0 16 10">
+                    <rect width="16" height="10" fill="#006aa7"/>
+                    <rect width="2" height="10" x="5" fill="#fecc00"/>
+                    <rect width="16" height="2" y="4" fill="#fecc00"/>
+                </svg>
+            </button>
+
+            <!-- DANSKA -->
+            <button type="button" class="flag-choice" onclick="selectFlag('da', this)" title="Dansk">
+                <svg viewBox="0 0 37 28">
+                    <rect width="37" height="28" fill="#c8102e"/>
+                    <rect width="4" height="28" x="12" fill="#ffffff"/>
+                    <rect width="37" height="4" y="12" fill="#ffffff"/>
+                </svg>
+            </button>
+
+            <!-- NORSKA -->
+            <button type="button" class="flag-choice" onclick="selectFlag('no', this)" title="Norsk">
+                <svg viewBox="0 0 22 16">
+                    <rect width="22" height="16" fill="#ba0c2f"/>
+                    <rect width="4" height="16" x="6" fill="#ffffff"/>
+                    <rect width="22" height="4" y="6" fill="#ffffff"/>
+                    <rect width="2" height="16" x="7" fill="#00205b"/>
+                    <rect width="22" height="2" y="7" fill="#00205b"/>
+                </svg>
+            </button>
+
+            <!-- FINSKA -->
+            <button type="button" class="flag-choice" onclick="selectFlag('fi', this)" title="Suomi">
+                <svg viewBox="0 0 18 11">
+                    <rect width="18" height="11" fill="#ffffff"/>
+                    <rect width="3" height="11" x="5" fill="#003580"/>
+                    <rect width="18" height="3" y="4" fill="#003580"/>
+                </svg>
+            </button>
+
+            <!-- ENGELSKA (UNION JACK) -->
+            <button type="button" class="flag-choice" onclick="selectFlag('en', this)" title="English">
+                <svg viewBox="0 0 60 30">
+                    <clipPath id="s"><path d="M0,0 v30 h60 v-30 z"/></clipPath>
+                    <clipPath id="t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
+                    <g clip-path="url(#s)">
+                        <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+                        <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#t)" stroke="#c8102e" stroke-width="4"/>
+                        <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+                        <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" stroke-width="6"/>
+                    </g>
+                </svg>
+            </button>
+
         </div>
+
+        <!-- Visar valt språk -->
+        <div id="selectedLangDisplay" style="font-family: 'Press Start 2P', monospace; font-size: 0.75rem; color: var(--assembly-cyan); min-height: 20px; margin-bottom: 25px;">
+            Svenska
+        </div>
+
+        <!-- Bekräftelseknapp -->
+        <button id="confirmLangBtn" onclick="confirmLanguageSelection()" class="lang-btn" style="
+            font-size: 0.9rem;
+            padding: 10px 30px;
+            cursor: pointer;
+            border: 2px solid var(--assembly-cyan);
+            background: var(--assembly-cyan);
+            color: var(--assembly-dark);
+            font-weight: bold;
+            box-shadow: 0 0 15px var(--assembly-cyan);
+        ">
+            OK
+        </button>
+    </div>
+</div>
+<!-- NON-WINDOWS OS WARNING MODAL -->
+<div id="osWarningModal" style="
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(5, 2, 10, 0.92);
+    backdrop-filter: blur(10px);
+    z-index: 10000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+">
+    <div style="
+        background: #120024;
+        border: 3px solid #ffcc00;
+        box-shadow: 0 0 35px rgba(255, 204, 0, 0.45);
+        padding: 32px 26px;
+        border-radius: 18px;
+        text-align: center;
+        max-width: 520px;
+        width: 100%;
+    ">
+        <div style="font-size: 3rem; margin-bottom: 12px;">⚠️💻</div>
+        <h2 id="osWarnTitle" style="font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #ffcc00; margin-bottom: 16px; line-height: 1.5; text-shadow: 0 0 10px rgba(255, 204, 0, 0.4);">
+            SYSTEMVARNING
+        </h2>
+        <p id="osWarnDesc" style="font-family: 'Montserrat', sans-serif; font-size: 0.95rem; color: #e0d0d0; margin-bottom: 26px; line-height: 1.6;">
+            Du använder inte en Windows-dator. Vissa spel i hubben kräver Windows-drivrutiner, tangentbord/mus eller specifikt WebGL-stöd och kanske inte fungerar eller stöds fullt ut på din enhet.
+        </p>
+        <button id="osWarnOkBtn" onclick="closeOsWarningModal()" class="lang-btn" style="
+            font-size: 0.9rem;
+            padding: 12px 36px;
+            cursor: pointer;
+            border: 2px solid #ffcc00;
+            background: #ffcc00;
+            color: #070110;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+        ">
+            OK
+        </button>
     </div>
 </div>
 </body>

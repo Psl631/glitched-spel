@@ -262,6 +262,44 @@ body.a11y-high-contrast div {
 </head>
 <body class="w-full h-full select-none overflow-hidden text-amber-100">
     <!-- SINDEN LIGHTGUN VIT RAM (TILL/FRÅN VIA INSTÄLLNINGAR) -->
+     <script>
+  window.showCrashScreen = function(title, errorMessage, fileInfo) {
+    if (document.getElementById('game-crash-overlay')) return;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'game-crash-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,0,0,0.96);color:#ffcccc;font-family:monospace;z-index:2147483647;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px;text-align:center;';
+
+    overlay.innerHTML = 
+      '<div style="max-width:650px;border:2px solid #ff3333;background:#220000;padding:25px;border-radius:10px;box-shadow:0 0 30px rgba(255,0,0,0.4);">' +
+        '<h1 style="color:#ff4444;margin-top:0;font-size:24px;">⚠️ ' + title + '</h1>' +
+        '<p style="color:#ffffff;font-size:14px;">Spelet stötte på ett oväntat systemfel och var tvunget att stoppas.</p>' +
+        '<div style="background:#110000;border:1px solid #660000;padding:15px;border-radius:5px;text-align:left;color:#ff8888;font-size:13px;overflow-x:auto;margin:15px 0;white-space:pre-wrap;">' +
+          '<strong>Felmeddelande:</strong><br>' + errorMessage + '<br><br>' +
+          (fileInfo ? '<strong>Plats:</strong><br>' + fileInfo : '') +
+        '</div>' +
+        '<button onclick="location.reload()" style="background:#ff3333;color:white;border:none;padding:12px 24px;font-size:16px;font-weight:bold;border-radius:5px;cursor:pointer;">' +
+          '🔄 STARTA OM SKEPPET (LADDA OM)' +
+        '</button>' +
+      '</div>';
+
+    (document.body || document.documentElement).appendChild(overlay);
+  };
+
+  // Fångar vanliga runtime-fel och syntaxfel i andra <script>-taggar
+  window.onerror = function(message, source, lineno, colno, error) {
+    var details = error && error.stack ? error.stack : (source + ' (Rad: ' + lineno + ', Kolumn: ' + colno + ')');
+    window.showCrashScreen("KRITISKT SYSTEMFEL (JS CRASH)", message, details);
+    return true; // Undertrycker rött fel i konsolen
+  };
+
+  // Fångar ohanterade Promise-fel
+  window.onunhandledrejection = function(event) {
+    var reason = event.reason ? (event.reason.message || event.reason) : "Okänt asynkront fel";
+    window.showCrashScreen("NÄTVERKS- ELLER LADDNINGSFEL", reason, "");
+    event.preventDefault();
+  };
+</script>
 <div id="sinden-border" class="hidden pointer-events-none fixed inset-0 z-[99999] border-[16px] border-white box-border"></div>
 
 <!-- CRT SCREEN FLASH (VIT BLIXT VID AVFYRNING) -->
@@ -1797,7 +1835,7 @@ body.a11y-high-contrast div {
     // - Chrome: Minst version 150
     // - Edge, Firefox, Opera: Max 1-2 månader gamla
     // - Safari: Modern version (Safari 18+)
-    var MIN_CHROME_VER = 150;
+    var MIN_CHROME_VER = 155;
     var MIN_EDGE_VER = 150;
     var MIN_FIREFOX_VER = 155;
     var MIN_OPERA_VER = 118;
@@ -1868,17 +1906,20 @@ body.a11y-high-contrast div {
  // Kör kontroller när sidan laddats
   window.addEventListener('DOMContentLoaded', function() {
     if (isBlocked && blockData) {
-      haltAndThrowError(blockData); // Stoppar totalt otillåtna enheter (t.ex. mobiler/TV)
+      haltAndThrowError(blockData);
     } else {
-      // 1. Kontrollera systemklockan
-      verifySystemClock(function() {
-        // 2. Kontrollera webbläsarversioner
+      var runChecks = function() {
         verifyBrowserSupport();
-        // 3. Visa informativa varningar för Linux, Windows 10, Opera och låg Hz
         checkSoftWarnings(function() {
           console.log("✅ Alla hårdvaru- och systemkontroller genomförda.");
         });
-      });
+      };
+
+      if (typeof verifySystemClock === 'function') {
+        verifySystemClock(runChecks);
+      } else {
+        runChecks();
+      }
     }
   });
 })();
@@ -1886,7 +1927,6 @@ body.a11y-high-contrast div {
 
   <!-- Sound Generator & Complete Logic Script -->
   <script>
-
     /* ==============================================================
    LÄS INNAN DU SPELAR (SÄKERHETSSKÄRM) & START-LYSSNARE
    ============================================================== */
@@ -4570,6 +4610,25 @@ function addScore(points) {
     /* ==============================================================
        4. THREE.JS 3D SCENE SETUP
        ============================================================== */
+       // Kontrollera om Three.js-biblioteket existerar i det globala fönstret
+if (typeof THREE === 'undefined') {
+    console.error("Kritiskt fel: Three.js kunde inte laddas!");
+    
+    // Visa ett felmeddelande utan att skriva över hela sidans HTML
+    // Alternativ 1: Använd din befintliga status/fel-ruta om du har en i din HTML, t.ex:
+    const statusBox = document.getElementById('status-message') || document.body;
+    
+    // Skapa en enkel överliggande felruta så befintlig HTML ligger kvar orörd under
+    const errorBanner = document.createElement('div');
+    errorBanner.style.cssText = `
+        position: fixed; top: 20px; left: 50%; transform: translateTwitter(-50%);
+        background: #990000; color: white; padding: 15px 25px;
+        border: 2px solid #ff4444; border-radius: 8px; z-index: 99999;
+        font-family: sans-serif; font-weight: bold; text-align: center;
+    `;
+    errorBanner.innerText = "⚠ KRITISKT SYSTEMFEL: 3D-motorn (Three.js) kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.";
+    document.body.appendChild(errorBanner);
+}
     const container = document.getElementById('game-container');
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x5ca6e8, 0.0035);
@@ -7884,6 +7943,15 @@ var BatteryMonitor = (function() {
   var lowBatteryThreshold = 0.20; // 20 % eller lägre räknas som kritiskt
 
   function init() {
+    if (typeof THREE === 'undefined') {
+  window.showCrashScreen(
+    "3D-MOTORN KUNDE INTE LADDAS",
+    "Biblioteket Three.js hittades inte. Kontrollera din internetanslutning eller om en annonsblockerare stoppar skriptet.",
+    "THREE is undefined"
+  );
+  throw new Error("THREE_MISSING");
+}
+
     if (!navigator.getBattery) {
       // Alla webbläsare stöder inte Battery API (t.ex. äldre webbläsare/Firefox utan flagga)
       return;
