@@ -2327,6 +2327,7 @@ if (document.readyState === 'loading') {
 } else {
     UniversalNetGuard.init();
 }
+<<<<<<< HEAD
 // Globala språkflaggor så att inga funktioner någonsin kraschar på ReferenceError
 Object.defineProperties(window, {
     isSv: { get() { return (typeof currentLang !== 'undefined' ? currentLang : 'sv') === 'sv'; } },
@@ -2334,11 +2335,16 @@ Object.defineProperties(window, {
     isDA: { get() { return (typeof currentLang !== 'undefined' ? currentLang : 'sv') === 'da'; } },
     isEn: { get() { return (typeof currentLang !== 'undefined' ? currentLang : 'sv') === 'en'; } }
 });
+=======
+>>>>>>> 3f00174c2dbf038720877df8b8d58df1a01b0d4c
         /* ==========================================================================
            I18N / TRANSLATIONS (SVENSKA / ENGLISH)
            ========================================================================== */
         const i18n = {
+<<<<<<< HEAD
         
+=======
+>>>>>>> 3f00174c2dbf038720877df8b8d58df1a01b0d4c
             sv: {
                 langName: "SVENSKA",
                 score: "POÄNG",
