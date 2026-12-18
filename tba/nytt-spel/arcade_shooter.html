@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DESERT SHOWDOWN - LAN Arcade Shooter</title>
+
+  <script>
+  // === FÖRSKRIPT: ENHETS-, WEBBLÄSAR-, PRESTANDA- & KRASCHSKÄRM ===
+  (function () {
+    let screenShown = false;
+
+    function safe(str) {
+      return String(str || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+    }
+
+    function showSystemScreen(badge, title, message, details, allowReload = true) {
+      if (screenShown) return;
+      screenShown = true;
+      // Spela kraschljud (testar windows_error.mp3, annars crash_woah.mp3)
+      const crashAudio = new Audio('windows_error.mp3');
+      crashAudio.volume = 0.8;
+      crashAudio.play().catch(() => {
+        const alt = new Audio('crash_woah.mp3');
+        alt.volume = 0.8;
+        alt.play().catch(() => { return; });
+      });
+
+      const render = () => {
+        // Stoppa spelet från att synas bakom
+        const container = document.getElementById('game-container');
+        if (container) container.style.display = 'none';
+
+        const overlay = document.createElement('div');
+        overlay.id = 'fatal-system-screen';
+        overlay.style.cssText = [
+          'position:fixed', 'inset:0', 'z-index:999999',
+          'background:#0b1a4a', 'color:#ffffff',
+          'font-family:"Courier New", monospace',
+          'padding:32px 20px', 'overflow:auto',
+          'display:flex', 'flex-direction:column',
+          'justify-content:center', 'align-items:center',
+          'text-align:left', 'cursor:default'
+        ].join(';');
+
+        overlay.innerHTML = `
+          <div style="max-width:800px; width:100%; border:4px solid #fff; padding:26px; background:#081236; box-shadow:0 12px 40px rgba(0,0,0,0.85);">
+            <div style="background:#fff; color:#0b1a4a; display:inline-block; padding:4px 12px; font-weight:bold; font-size:18px; margin-bottom:16px;">
+              ${safe(badge)}
+            </div>
+            <h2 style="margin:0 0 12px 0; color:#ff5252; font-size:25px;">${safe(title)}</h2>
+            <p style="margin:0 0 16px 0; font-size:17px; line-height:1.5; color:#ffeb3b;">${safe(message)}</p>
+            ${details ? `<pre style="background:#000; color:#cfd8dc; padding:14px; border:2px solid #3949ab; overflow:auto; max-height:220px; font-size:13px; white-space:pre-wrap;">${safe(details)}</pre>` : ''}
+            <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+              ${allowReload ? `<button id="sys-reload-btn" style="padding:12px 22px; font-size:16px; font-weight:bold; font-family:inherit; background:#2ecc71; color:#000; border:3px solid #fff; cursor:pointer;">LADDA OM (F5)</button>` : ''}
+              <button id="sys-copy-btn" style="padding:12px 22px; font-size:16px; font-weight:bold; font-family:inherit; background:#ffca28; color:#000; border:3px solid #fff; cursor:pointer;">KOPIERA INFO</button>
+            </div>
+          </div>
+        `;
+
+        (document.body || document.documentElement).appendChild(overlay);
+
+        const reloadBtn = document.getElementById('sys-reload-btn');
+        if (reloadBtn) reloadBtn.onclick = () => location.reload();
+
+        const copyBtn = document.getElementById('sys-copy-btn');
+        if (copyBtn) {
+          copyBtn.onclick = () => {
+            const report = `${badge}\n${title}\n${message}\n\n${details || ''}`;
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(report);
+              copyBtn.textContent = 'KOPIERAD!';
+            }
+          };
+        }
+      };
+
+      if (document.body) render();
+      else window.addEventListener('DOMContentLoaded', render, { once: true });
+    }
+
+    // --- 1. GLOBAL JS-KRASCHSKÄRM ---
+    window.onerror = function (message, source, lineno, colno, error) {
+      const details = [
+        source ? `Fil: ${source} (Rad ${lineno}, Kol ${colno})` : '',
+        error && error.stack ? `\nStack trace:\n${error.stack}` : ''
+      ].filter(Boolean).join('\n');
+      showSystemScreen('FATAL SYSTEM CRASH // JS ERROR', 'Oväntat JavaScript-fel', message, details, true);
+      return true;
+    };
+
+    window.addEventListener('unhandledrejection', function (event) {
+      event.preventDefault();
+      const reason = event.reason;
+      showSystemScreen(
+        'FATAL SYSTEM CRASH // PROMISE ERROR',
+        'Ohanterat Promise-fel',
+        reason && reason.message ? reason.message : String(reason),
+        reason && reason.stack ? reason.stack : '',
+        true
+      );
+    });
+
+    // --- 2. ENHETS-, OS-, WEBBLÄSAR- & PRESTANDAKONTROLL ---
+    function runCompatibilityCheck() {
+      const ua = navigator.userAgent || '';
+      const sw = Math.min(screen.width || window.innerWidth, screen.height || window.innerHeight);
+      const diag = `UA: ${ua}\nSkärm: ${screen.width}x${screen.height}\nCPU-trådar: ${navigator.hardwareConcurrency || '?'} | RAM: ${navigator.deviceMemory || '?'} GB`;
+
+      const block = (title, msg) => {
+        showSystemScreen('UNSUPPORTED DEVICE // SYSTEM BLOCKED', title, msg, diag, false);
+        throw new Error('COMPAT_BLOCK'); // Stoppar vidare exekvering av spelet
+      };
+
+      // A. Smartklockor & pytte-skärmar
+      if (/Watch|WearOS|Tizen.*Watch|WatchOS/i.test(ua) || sw < 320) {
+        block(
+          'Smartklocka / För liten skärm stöds ej',
+          'Skärmen är lika stor som en femkrona! Det går inte att skjuta banditer på en klocka. Byt till en dator eller modern mobil.'
+        );
+      }
+
+      // B. ChromeOS (stöds ej oavsett version)
+      if (/CrOS/i.test(ua)) {
+        block('ChromeOS stöds ej', 'Chromebooks och ChromeOS stöds inte oavsett version.');
+      }
+
+      // C. Konsoler, TV, Bilar, VR, Smart hem, Streamingboxar/stickor
+      if (/PlayStation|Xbox|Nintendo|Wii|Switch/i.test(ua)) {
+        block('Spelkonsol stöds ej', 'Webbläsare i spelkonsoler (PlayStation, Xbox, Nintendo m.fl.) stöds inte.');
+      }
+      if (/SmartTV|Tizen|Web0S|WebOS|BRAVIA|Viera|NetCast|HbbTV|AppleTV|Roku|AFT[A-Z]|FireTV|CrKey|Chromecast|MiTV|Android TV|MIBOX|SHIELD/i.test(ua)) {
+        block('TV / Streamingbox stöds ej', 'Smart-TV, streamingstickor och medieboxar stöds inte.');
+      }
+      if (/Tesla|CarPlay|Android Automotive|Automotive|QNX|IVIS/i.test(ua)) {
+        block('Bil-webbläsare stöds ej', 'Kör bil istället för att spela skjutspel i instrumentpanelen!');
+      }
+      if (/Oculus|Quest|Pico|Vive|VR|VisionOS|Apple Vision/i.test(ua)) {
+        block('VR-headset stöds ej', 'VR-glasögon och spatial computing-enheter stöds inte.');
+      }
+      if (/NestHub|GoogleHome|EchoShow|Silk.*KF|FamilyHub|Fridge/i.test(ua)) {
+        block('Smart hem-enhet stöds ej', 'Smarta skärmar, kylskåp och högtalare med skärm stöds inte.');
+      }
+
+      // D. Operativsystem
+      // Windows äldre än 10 (NT 10.0 = Win 10/11)
+      const winMatch = ua.match(/Windows NT (\d+\.\d+)/);
+      if (winMatch && parseFloat(winMatch[1]) < 10.0) {
+        block('För gammalt Windows', 'Windows äldre än Windows 10 stöds inte. Uppgradera operativsystemet.');
+      }
+
+      // macOS (kräv modern version, t.ex. >= 15)
+      const macMatch = ua.match(/Mac OS X (\d+)[._](\d+)/);
+      if (macMatch && !/iPhone|iPad|iPod/i.test(ua)) {
+        const macMajor = parseInt(macMatch[1], 10);
+        // Obs: vissa webbläsare fryser UA på 10_15_7, så blockera bara tydligt gamla (< 10 eller 10.14 och nedåt)
+        const macMinor = parseInt(macMatch[2], 10);
+        if (macMajor < 10 || (macMajor === 10 && macMinor < 15)) {
+          block('För gammalt macOS', 'Din macOS-version är för gammal. Uppdatera till senaste macOS.');
+        }
+      }
+
+      // Mobiler: Android > 15 (kräv minst Android 15+) eller iOS > 18 (kräv minst iOS 18+)
+      const androidMatch = ua.match(/Android (\d+)/);
+      if (androidMatch) {
+        const androidVer = parseInt(androidMatch[1], 10);
+        if (androidVer < 15) {
+          block('För gammal Android-version', `Android ${androidVer} stöds ej. Mobiler kräver Android 15 eller nyare.`);
+        }
+      }
+
+      const iosMatch = ua.match(/(?:iPhone OS|CPU OS) (\d+)[._]/);
+      if (iosMatch) {
+        const iosVer = parseInt(iosMatch[1], 10);
+        if (iosVer < 18) {
+          block('För gammal iOS-version', `iOS ${iosVer} stöds ej. iPhone/iPad kräver iOS 18 eller nyare.`);
+        }
+      }
+
+      // E. Webbläsare & versioner
+      // IE, gamla EdgeHTML, Android AOSP "Webbläsare" och konstiga webbläsare
+      if (/MSIE|Trident\//i.test(ua)) {
+        block('Internet Explorer stöds ej', 'Internet Explorer är pensionerad. Använd en modern webbläsare.');
+      }
+      if (/Edge\/\d+/i.test(ua)) {
+        block('Gamla Edge (EdgeHTML) stöds ej', 'Uppdatera till nya Chromium-baserade Microsoft Edge.');
+      }
+      if (/Android/i.test(ua) && /Version\/\d+/i.test(ua) && !/Chrome\//i.test(ua)) {
+        block('Androids standardwebbläsare stöds ej', 'Använd senaste Google Chrome eller Firefox istället.');
+      }
+      if (/UCBrowser|SamsungBrowser|YaBrowser|Puffin|Maxthon|Baidu|QQBrowser|KaiOS|Opera Mini|MiuiBrowser/i.test(ua)) {
+        block('Ostödd webbläsare', 'Special- och OEM-webbläsare stöds ej. Använd Chrome, Edge, Firefox, Safari eller Opera.');
+      }
+
+      // Versionskontroller (justera lätt vid behov)
+      const edgeMatch = ua.match(/Edg\/(\d+)/);
+      const operaMatch = ua.match(/OPR\/(\d+)/);
+      const chromeMatch = ua.match(/Chrome\/(\d+)/);
+      const firefoxMatch = ua.match(/Firefox\/(\d+)/);
+      const safariMatch = ua.match(/Version\/(\d+)\.(\d+).*Safari/);
+
+      if (edgeMatch) {
+        if (parseInt(edgeMatch[1], 10) < 155) {
+          block('För gammal Microsoft Edge', `Edge ${edgeMatch[1]} stöds ej. Kräver minst version 155.`);
+        }
+      } else if (operaMatch) {
+        if (parseInt(operaMatch[1], 10) < 120) {
+          block('För gammal Opera', `Opera ${operaMatch[1]} är för gammal. Uppdatera till senaste versionen.`);
+        }
+      } else if (chromeMatch) {
+        if (parseInt(chromeMatch[1], 10) < 155) {
+          block('För gammal Google Chrome', `Chrome ${chromeMatch[1]} stöds ej. Kräver minst version 155.`);
+        }
+      } else if (firefoxMatch) {
+        if (parseInt(firefoxMatch[1], 10) < 145) {
+          block('För gammal Mozilla Firefox', `Firefox ${firefoxMatch[1]} är för gammal. Uppdatera till senaste versionen.`);
+        }
+      } else if (safariMatch) {
+        const maj = parseInt(safariMatch[1], 10);
+        if (maj < 18) {
+          block('För gammal Safari', `Safari ${maj} är för gammal. Uppdatera till senaste versionen.`);
+        }
+      } else {
+        block('Okänd webbläsare stöds ej', 'Kunde inte verifiera en godkänd webbläsare (Chrome, Edge, Firefox, Safari eller Opera).');
+      }
+
+      // F. Hårdvaru- & prestandakoll (för gammal/svag enhet, ca äldre än 2023)
+      const cores = navigator.hardwareConcurrency || 4;
+      const ram = navigator.deviceMemory || 4;
+      if (cores < 4 || ram < 4) {
+        block(
+          'Enheten är för svag / för gammal',
+          'Spelet kräver minst 4 CPU-kärnor och 4 GB RAM (modern enhet från 2023 eller nyare) för att flyta på LAN.'
+        );
+      }
+
+      // Kolla WebGL-stöd (fångar gamla/saknade GPU-drivrutiner)
+      const testCanvas = document.createElement('canvas');
+      const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
+      if (!gl) {
+        block('Grafikstöd saknas', 'Din enhet eller webbläsare saknar hårdvaruaccelererad WebGL-grafik.');
+      }
+    }
+
+    try {
+      runCompatibilityCheck();
+    } catch (e) {
+      if (e.message !== 'COMPAT_BLOCK') throw e;
+    }
+  })();
+</script>
+  <!-- Google Fonts: Luckiest Guy (HUD), Bangers (Popups), Orbitron (Digital Timer) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Luckiest+Guy&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --hud-font: 'Luckiest Guy', cursive, sans-serif;
+      --popup-font: 'Bangers', cursive, sans-serif;
+      --timer-font: 'Orbitron', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #111;
+      overflow: hidden;
+      font-family: var(--hud-font);
+      color: #fff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 177.78vh; /* 16:9 aspect ratio */
+      max-height: 56.25vw;
+      display: block;
+      cursor: none;
+      box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    }
+
+    /* Röd vignett vid kritisk hälsa */
+    #critical-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 140px 40px rgba(255, 0, 0, 0.85);
+      opacity: 0;
+      z-index: 10;
+      transition: opacity 0.2s;
+    }
+
+    #critical-vignette.active {
+      animation: vignettePulse 0.55s infinite alternate ease-in-out;
+    }
+
+    @keyframes vignettePulse {
+      from { opacity: 0.25; }
+      to { opacity: 0.95; }
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 260px;
+    }
+
+    .health-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #health-icon {
+      font-size: 32px;
+      line-height: 1;
+      filter: drop-shadow(2px 2px 0 #000);
+      transition: transform 0.15s;
+    }
+
+    #health-icon.pulse {
+      animation: iconBeat 0.45s infinite alternate;
+    }
+
+    @keyframes iconBeat {
+      from { transform: scale(1); }
+      to { transform: scale(1.25); }
+    }
+
+    /* === VARNINGSTOASTS (ENHETS- & NÄTVERKSHÄLSA) === */
+    #toast-container {
+      position: fixed;
+      top: 90px;
+      right: 20px;
+      z-index: 900000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    .health-toast {
+      background: rgba(20, 15, 10, 0.94);
+      border-left: 6px solid #f1c40f;
+      border-top: 2px solid #000;
+      border-right: 2px solid #000;
+      border-bottom: 2px solid #000;
+      color: #fff;
+      font-family: sans-serif;
+      font-size: 14px;
+      padding: 12px 16px;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.75);
+      animation: toastIn 0.25s ease-out;
+    }
+
+    .health-toast.danger {
+      border-left-color: #ff5252;
+    }
+
+    .health-toast b {
+      display: block;
+      color: #ffca28;
+      margin-bottom: 3px;
+      font-size: 15px;
+    }
+
+    @keyframes toastIn {
+      from { transform: translateX(120%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes hiBlink {
+      0%, 100% { color: #ffca28; text-shadow: 0 0 12px #ffca28, 3px 3px 0 #000; transform: scale(1); }
+      50% { color: #39ff14; text-shadow: 0 0 18px #39ff14, 3px 3px 0 #000; transform: scale(1.08); }
+    }
+
+    .hi-blink {
+      animation: hiBlink 0.45s infinite;
+      display: inline-block;
+    }
+
+    .health-bar-outer {
+      width: 210px;
+      height: 26px;
+      background: #222;
+      border: 4px solid #000;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.6);
+    }
+
+    #health-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: #2ecc71;
+      transition: width 0.15s ease-out, background-color 0.2s;
+    }
+
+    #health-bar-fill.blink {
+      animation: barBlink 0.25s infinite alternate;
+    }
+
+    @keyframes barBlink {
+      from { background-color: #ff1e1e; }
+      to { background-color: #550000; }
+    }
+
+    #ammo-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 20px;
+      letter-spacing: 1px;
+    }
+
+    .bullet-pip {
+      width: 12px;
+      height: 24px;
+      background: linear-gradient(to bottom, #f39c12 30%, #f1c40f 30%);
+      border: 2px solid #000;
+      border-radius: 6px 6px 2px 2px;
+      transition: opacity 0.1s, transform 0.1s;
+    }
+
+    .bullet-pip.empty {
+      opacity: 0.2;
+      transform: scale(0.85);
+    }
+
+    #reload-text {
+      color: #ffeb3b;
+      font-family: var(--popup-font);
+      font-size: 24px;
+      letter-spacing: 2px;
+      margin-left: 8px;
+      display: none;
+    }
+
+    /* 7-segments-timer i mitten */
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #timer-box {
+      background: #0a0a0a;
+      border: 4px solid #444;
+      border-radius: 10px;
+      padding: 6px 22px;
+      box-shadow: 0 6px 0 #000, inset 0 0 15px rgba(0, 255, 100, 0.15);
+    }
+
+    #timer-display {
+      font-family: var(--timer-font);
+      font-size: 44px;
+      font-weight: 900;
+      color: #39ff14;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px rgba(57, 255, 20, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #timer-display.low-time {
+      color: #ff2a2a;
+      text-shadow: 0 0 16px rgba(255, 42, 42, 0.9);
+      animation: timerPulse 0.35s infinite alternate;
+    }
+
+    @keyframes timerPulse {
+      from { opacity: 1; }
+      to { opacity: 0.45; }
+    }
+
+    #player-tag {
+      margin-top: 4px;
+      font-size: 16px;
+      color: #ffd54f;
+      letter-spacing: 1px;
+    }
+
+    /* Höger: Arkadpoäng & HI */
+    .hud-right {
+      text-align: right;
+      min-width: 260px;
+    }
+
+    #score-display {
+      font-size: 38px;
+      color: #fff;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+
+    #hi-display {
+      font-size: 20px;
+      color: #ffca28;
+      letter-spacing: 1.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #combo-display {
+      font-family: var(--popup-font);
+      font-size: 30px;
+      color: #00e5ff;
+      letter-spacing: 2px;
+      margin-top: 2px;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    #combo-display.active {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    /* Menyer (Start & Game Over) */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 6, 0.86);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      cursor: default;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .panel {
+      background: linear-gradient(145deg, #2d1e12, #1b120b);
+      border: 5px solid #f39c12;
+      border-radius: 18px;
+      padding: 28px 36px;
+      max-width: 620px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.85);
+    }
+
+    .panel h1 {
+      margin: 0 0 8px 0;
+      font-size: 46px;
+      color: #ffca28;
+      text-shadow: 4px 4px 0 #000;
+      letter-spacing: 2px;
+    }
+
+    .lang-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .lang-btn {
+      font-family: var(--hud-font);
+      font-size: 16px;
+      padding: 6px 14px;
+      border: 3px solid #000;
+      border-radius: 8px;
+      background: #444;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: #f39c12;
+      color: #000;
+    }
+
+    .input-group {
+      margin: 14px 0;
+    }
+
+    #player-name-input {
+      font-family: var(--hud-font);
+      font-size: 24px;
+      padding: 10px 16px;
+      width: 80%;
+      max-width: 320px;
+      text-align: center;
+      border: 4px solid #000;
+      border-radius: 10px;
+      background: #fff8e1;
+      color: #111;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .btn-primary {
+      font-family: var(--hud-font);
+      font-size: 28px;
+      padding: 12px 34px;
+      margin-top: 12px;
+      background: #2ecc71;
+      color: #000;
+      border: 4px solid #000;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #000;
+      transition: transform 0.08s;
+    }
+
+    .btn-primary:hover {
+      background: #45e88a;
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #000;
+    }
+
+    .controls-info {
+      margin-top: 18px;
+      padding: 12px;
+      background: rgba(0,0,0,0.45);
+      border-radius: 10px;
+      font-family: sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #ddd;
+      text-align: left;
+    }
+
+    .controls-info b {
+      color: #ffca28;
+    }
+
+    #gamepad-status {
+      margin-top: 10px;
+      font-family: sans-serif;
+      font-size: 13px;
+      color: #2ecc71;
+      font-weight: bold;
+    }
+
+    .leaderboard {
+      margin-top: 16px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 18px;
+    }
+
+    .leaderboard h3 {
+      margin: 0 0 8px 0;
+      color: #ffca28;
+      font-size: 20px;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #rank-badge {
+      font-size: 72px;
+      color: #ffca28;
+      text-shadow: 5px 5px 0 #000;
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+  <div id="critical-vignette"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-left">
+      <div class="health-row">
+        <div id="health-icon">❤️</div>
+        <div class="health-bar-outer">
+          <div id="health-bar-fill"></div>
+        </div>
+      </div>
+      <div id="ammo-row">
+        <div class="bullet-pip"></div>
+        <div class="bullet-pip"></div>
+        <div class="bullet-pip"></div>
+        <div class="bullet-pip"></div>
+        <div class="bullet-pip"></div>
+        <div class="bullet-pip"></div>
+        <span id="reload-text">LADDAR OM...</span>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div id="timer-box">
+        <div id="timer-display">30.0</div>
+      </div>
+      <div id="player-tag">GÄST</div>
+    </div>
+
+    <div class="hud-right">
+      <div id="score-display">000000</div>
+      <div id="hi-display">HI: 000000</div>
+      <div id="combo-display">COMBO x1</div>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="panel">
+      <h1 id="ui-title">DESERT SHOWDOWN</h1>
+      <div class="lang-bar">
+        <button class="lang-btn active" id="btn-sv" onclick="setLang('sv')">SVENSKA</button>
+        <button class="lang-btn" id="btn-en" onclick="setLang('en')">ENGLISH</button>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="player-name-input" maxlength="12" placeholder="SKRIV DITT NAMN...">
+      </div>
+
+      <button class="btn-primary" id="ui-start-btn" onclick="startGame()">STARTA JAKTEN</button>
+
+      <div id="gamepad-status"></div>
+
+      <div class="controls-info" id="ui-controls"></div>
+
+      <div class="leaderboard">
+        <h3 id="ui-lb-title">TOPP 5 HIGHSCORE</h3>
+        <div id="start-lb-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameover-screen" class="overlay-screen hidden">
+    <div class="panel">
+      <h1 id="ui-go-title">TIDEN ÄR UTE!</h1>
+      <div id="rank-badge">A</div>
+      <div id="go-score-summary" style="font-size: 28px; margin-bottom: 10px;">000000</div>
+      <div class="leaderboard">
+        <h3 id="ui-go-lb-title">TOPP 5 HIGHSCORE</h3>
+        <div id="go-lb-list"></div>
+      </div>
+      <button class="btn-primary" id="ui-restart-btn" onclick="startGame()">SPELA IGEN</button>
+      <button class="lang-btn" id="ui-menu-btn" style="margin-left:10px; padding:12px 18px;" onclick="showMenu()">MENY</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. SPRÅKSTÖD (SV / EN) & NAMNFILTER
+   ========================================================= */
+let currentLang = 'sv';
+
+const LANG = {
+  sv: {
+    title: "DESERT SHOWDOWN",
+    namePlaceholder: "SKRIV DITT NAMN...",
+    guestFallback: "GÄST",
+    startBtn: "STARTA JAKTEN",
+    restartBtn: "SPELA IGEN",
+    menuBtn: "MENY",
+    lbTitle: "TOPP 5 HIGHSCORE",
+    reload: "LADDAR OM...",
+    timeBonus: "+5 SEK!",
+    coverBroken: "SKYDD TRASIGT!",
+    inCover: "I SKYDD (LADDAR)",
+    noCover: "INGET SKYDD KVAR HÄR!",
+    gameOverTime: "TIDEN ÄR UTE!",
+    gameOverDead: "DU BLEV KNOCKAD!",
+    gamepadConnected: "🎮 Handkontroll ansluten! (Spak: Sikta, RT/A: Skjut, LT/B: Skydd, LB/RB: Byt skydd)",
+    controlsHtml: `
+      <b>MUS + TANGENTBORD:</b> Sikta med <b>Mus</b> • Skjut med <b>Vänsterklick</b> • Ta skydd & ladda med <b>Mellanslag / Högerklick</b> • Byt skydd med <b>A / D</b> eller <b>Piltangenter</b>.<br>
+      <b>HANDKONTROLL (DOSA):</b> Sikta med <b>Vänster/Höger spak</b> • Skjut med <b>RT / R2 / A</b> • Ta skydd med <b>LT / L2 / B</b> • Byt skydd med <b>LB / RB / Styrkors</b>.
+    `
+  },
+  en: {
+    title: "DESERT SHOWDOWN",
+    namePlaceholder: "ENTER YOUR NAME...",
+    guestFallback: "GUEST",
+    startBtn: "START SHOOTOUT",
+    restartBtn: "PLAY AGAIN",
+    menuBtn: "MENU",
+    lbTitle: "TOP 5 HIGHSCORES",
+    reload: "RELOADING...",
+    timeBonus: "+5 SEC!",
+    coverBroken: "COVER DESTROYED!",
+    inCover: "IN COVER (RELOADING)",
+    noCover: "NO COVER LEFT HERE!",
+    gameOverTime: "TIME'S UP!",
+    gameOverDead: "KNOCKED OUT!",
+    gamepadConnected: "🎮 Gamepad connected! (Stick: Aim, RT/A: Shoot, LT/B: Cover, LB/RB: Switch Cover)",
+    controlsHtml: `
+      <b>MOUSE + KEYBOARD:</b> Aim with <b>Mouse</b> • Shoot with <b>Left Click</b> • Take Cover & Reload with <b>Space / Right Click</b> • Switch Cover with <b>A / D</b> or <b>Arrows</b>.<br>
+      <b>GAMEPAD:</b> Aim with <b>Left/Right Stick</b> • Shoot with <b>RT / R2 / A</b> • Take Cover with <b>LT / L2 / B</b> • Switch Cover with <b>LB / RB / D-Pad</b>.
+    `
+  }
+};
+
+const BAD_WORDS = [
+  "fan", "helvete", "kuk", "fitta", "hora", "bög", "cp", "neger", "nigger", "fuck",
+  "shit", "bitch", "cunt", "dick", "pussy", "slut", "whore", "asshole", "retard",
+  "hitler", "nazi", "jävel", "skit", "piss", "runk", "knull"
+];
+
+function sanitizeName(raw) {
+  const cleaned = (raw || "").trim().toUpperCase().replace(/[^A-ZÅÄÖ0-9_\- ]/g, "").slice(0, 12);
+  if (!cleaned) return LANG[currentLang].guestFallback;
+
+  // Normalisera leetspeak för filterkoll
+  const normalized = cleaned.toLowerCase()
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/4/g, 'a')
+    .replace(/5/g, 's')
+    .replace(/@/g, 'a')
+    .replace(/[^a-zåäö]/g, '');
+
+  for (const word of BAD_WORDS) {
+    if (normalized.includes(word)) {
+      return LANG[currentLang].guestFallback;
+    }
+  }
+  return cleaned;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-sv').classList.toggle('active', lang === 'sv');
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  const t = LANG[lang];
+  document.getElementById('ui-title').textContent = t.title;
+  document.getElementById('player-name-input').placeholder = t.namePlaceholder;
+  document.getElementById('ui-start-btn').textContent = t.startBtn;
+  document.getElementById('ui-restart-btn').textContent = t.restartBtn;
+  document.getElementById('ui-menu-btn').textContent = t.menuBtn;
+  document.getElementById('ui-lb-title').textContent = t.lbTitle;
+  document.getElementById('ui-go-lb-title').textContent = t.lbTitle;
+  document.getElementById('reload-text').textContent = t.reload;
+  document.getElementById('ui-controls').innerHTML = t.controlsHtml;
+  updateGamepadStatusText();
+}
+
+/* =========================================================
+   2. WEB AUDIO API (OFFLINE LJUDMOTOR)
+   ========================================================= */
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slideTo) {
+    osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+  }
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playNoise(duration, vol = 0.2) {
+  if (!audioCtx) return;
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  noise.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start();
+}
+
+const SFX = {
+  shoot: () => { playNoise(0.11, 0.25); playTone(220, 'sawtooth', 0.1, 0.15, 60); },
+  empty: () => playTone(500, 'square', 0.05, 0.08, 300),
+  reload: () => { playTone(300, 'triangle', 0.08, 0.12, 600); setTimeout(() => playTone(550, 'triangle', 0.08, 0.12, 800), 90); },
+  hit: () => playTone(680, 'square', 0.08, 0.15, 980),
+  clock: () => { playTone(880, 'sine', 0.12, 0.2, 1320); setTimeout(() => playTone(1320, 'sine', 0.18, 0.2, 1760), 80); },
+  playerHurt: () => { playNoise(0.18, 0.3); playTone(160, 'sawtooth', 0.22, 0.25, 55); },
+  coverHit: () => { playNoise(0.09, 0.18); playTone(140, 'triangle', 0.09, 0.15, 70); },
+  coverBreak: () => { playNoise(0.28, 0.32); playTone(120, 'sawtooth', 0.3, 0.25, 35); },
+  lowHpBeep: () => playTone(920, 'square', 0.09, 0.12, 920),
+  gameOver: () => { playTone(400, 'sawtooth', 0.25, 0.2, 200); setTimeout(() => playTone(200, 'sawtooth', 0.45, 0.2, 80), 220); }
+};
+
+/* === LOKALA LJUDFILER (SAMMA MAPP SOM HTML-FILEN) === */
+const SOUND_FILES = {
+  start:      'go.mp3',                // När rundan startar
+  shoot:      'gunshot-sound.mp3',     // Skott
+  empty:      'click.mp3',             // Tomt magasin
+  reload:     'reload.mp3',            // Omladdning
+  missStreak: 'sonic-rings-drop.mp3',  // 3 missar i rad
+  hit:        'hit.mp3',               // Träff på fiende
+  clock:      'pling.mp3',             // +5 sek bonusklocka
+  coverHit:   'plat.mp3',              // Skott träffar ditt skydd
+  coverBreak: 'glass_break.mp3',       // Skyddet går helt sönder
+  playerHurt: 'hurt.mp3',              // Du tar skada
+  explosion:  'explosion.mp3',       // Nuke & bomber
+  gold:       'money-soundfx.mp3',   // Träff på guldfiende
+  lowHpBeep:  'alarm_low_health.mp3',  // Varningsljud vid låg hälsa
+  gameOver:   'mario_death_sound.mp3', // När du dör (0 HP)
+  timeUp:     'sad_trombone.mp3',      // När tiden tar slut (låg/mellan rank)
+  win:        'win.mp3'                // När tiden tar slut med Rank S eller A
+};
+
+const soundBank = {};
+for (const [key, file] of Object.entries(SOUND_FILES)) {
+  const a = new Audio(file);
+  a.preload = 'auto';
+  soundBank[key] = a;
+}
+
+function playSound(name, volume = 0.75) {
+  const base = soundBank[name];
+  if (!base) {
+    if (SFX[name]) SFX[name]();
+    return;
+  }
+  const clone = base.cloneNode();
+  clone.volume = volume;
+  clone.play().catch(() => {
+    // Fallback till Web Audio om filen saknas, annars bara return
+    if (SFX[name]) SFX[name]();
+    return;
+  });
+}
+
+let activeAlarm = null;
+
+function playAlarmOnce(file, volume = 0.55) {
+  // Om ett alarmljud redan spelas, starta inte ett nytt
+  if (activeAlarm && !activeAlarm.paused && !activeAlarm.ended) return;
+  activeAlarm = new Audio(file);
+  activeAlarm.loop = false;
+  activeAlarm.volume = volume;
+  activeAlarm.play().catch(() => { return; });
+}
+
+function stopAlarm() {
+  if (activeAlarm) {
+    activeAlarm.pause();
+    activeAlarm.currentTime = 0;
+    activeAlarm = null;
+  }
+}
+
+/* =========================================================
+   ANTI-FUSK (F12, PEKPLATTA, AUTOKLICKER, TURBO-DOSA, AFK)
+   ========================================================= */
+let antiCheatTriggered = false;
+let antiCheatSoundPlayed = false;
+let lastActivityTime = performance.now();
+const clickTimestamps = [];
+const gpTurboTimestamps = [];
+
+function resetAntiCheatTimers() {
+  lastActivityTime = performance.now();
+  clickTimestamps.length = 0;
+  gpTurboTimestamps.length = 0;
+}
+
+function triggerAntiCheat(reason) {
+  if (antiCheatTriggered) return;
+  antiCheatTriggered = true;
+  gameState = 'anticheat';
+
+  // Dölj spelet och stäng av ev. röd vignett
+  const container = document.getElementById('game-container');
+  if (container) container.style.display = 'none';
+  const vig = document.getElementById('critical-vignette');
+  if (vig) vig.classList.remove('active');
+
+stopAlarm(); // Tysta ev. pågående hälsoalarm
+
+  if (!antiCheatSoundPlayed) {
+    antiCheatSoundPlayed = true;
+    const acSounds = ['kamek.mp3', 'ai_kamek.mp3', 'boo.mp3'];
+    const randomFile = acSounds[Math.floor(Math.random() * acSounds.length)];
+
+    const a = new Audio(randomFile);
+    a.loop = false;
+    a.volume = 0.85;
+    a.play().catch(() => { return; });
+  }
+
+  // Visa "Anti fusk detekterat"-skärm i samma stil som kraschskärmen
+  const overlay = document.createElement('div');
+  overlay.id = 'anticheat-screen';
+  overlay.style.cssText = [
+    'position:fixed', 'inset:0', 'z-index:999999',
+    'background:#3b0000', 'color:#ffffff',
+    'font-family:"Courier New", monospace',
+    'padding:32px 20px', 'overflow:auto',
+    'display:flex', 'flex-direction:column',
+    'justify-content:center', 'align-items:center',
+    'text-align:left', 'cursor:default'
+  ].join(';');
+
+  overlay.innerHTML = `
+    <div style="max-width:780px; width:100%; border:4px solid #ff5252; padding:28px; background:#1c0000; box-shadow:0 12px 40px rgba(0,0,0,0.9);">
+      <div style="background:#ff5252; color:#000; display:inline-block; padding:4px 12px; font-weight:bold; font-size:18px; margin-bottom:16px;">
+        SECURITY VIOLATION // SPELET SPÄRRAT
+      </div>
+      <h2 style="margin:0 0 12px 0; color:#ffeb3b; font-size:32px;">ANTI FUSK DETEKTERAT</h2>
+      <p style="margin:0 0 18px 0; font-size:18px; line-height:1.5; color:#fff;">
+        Misstänkt fusk eller otillåten inmatning har upptäckts. Din runda är ogiltigförklarad.
+      </p>
+      <pre style="background:#000; color:#ff8a80; padding:14px; border:2px solid #ff5252; font-size:15px; white-space:pre-wrap;">ORSAK: ${reason}</pre>
+      <div style="margin-top:22px;">
+        <button onclick="location.reload()" style="padding:12px 22px; font-size:16px; font-weight:bold; font-family:inherit; background:#ffca28; color:#000; border:3px solid #fff; cursor:pointer;">
+          LADDA OM SPELET (F5)
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+// 1. Spärra F12 & DevTools-kortkommandon
+window.addEventListener('keydown', (e) => {
+  lastActivityTime = performance.now();
+  const key = e.key.toUpperCase();
+  if (
+    e.key === 'F12' ||
+    (e.ctrlKey && e.shiftKey && (key === 'I' || key === 'J' || key === 'C')) ||
+    (e.ctrlKey && key === 'U')
+  ) {
+    e.preventDefault();
+    triggerAntiCheat('F12 / DevTools-kortkommando blockerat!');
+  }
+}, true);
+
+// Kolla om DevTools öppnas via menyn (fönsterstorlek skiljer sig kraftigt)
+setInterval(() => {
+  if (gameState !== 'playing') return;
+  const widthDiff = window.outerWidth - window.innerWidth;
+  const heightDiff = window.outerHeight - window.innerHeight;
+  if (widthDiff > 180 || heightDiff > 180) {
+    triggerAntiCheat('DevTools / Inspektör upptäckt öppen!');
+  }
+}, 1000);
+
+// 2. Pekplatta-detektor (fångar laptop-touchpad: tvåfingers-pinch/scroll & touch)
+window.addEventListener('wheel', (e) => {
+  if (gameState !== 'playing') return;
+  // Pinch-zoom (ctrlKey + wheel) eller mjuk horisontell touchpad-scroll
+  if (e.ctrlKey || Math.abs(e.deltaX) > 0 || (Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 40 && !Number.isInteger(e.deltaY))) {
+    e.preventDefault();
+    triggerAntiCheat('Pekplatta (touchpad) på laptop upptäckt! Använd mus eller handkontroll.');
+  }
+}, { passive: false });
+
+window.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'playing') return;
+  lastActivityTime = performance.now();
+  if (!e.isTrusted) {
+    triggerAntiCheat('Syntetiskt/skriptat klick (autoklicker) upptäckt!');
+    return;
+  }
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+    triggerAntiCheat('Pekskärm / pekplatta upptäckt! Använd mus eller handkontroll.');
+  }
+});
+
+// 3. Autoklicker-koll (anropas vid musklick)
+function checkAutoClicker() {
+  const now = performance.now();
+  clickTimestamps.push(now);
+  // Behåll bara klick senaste 1 sekunden
+  while (clickTimestamps.length && now - clickTimestamps[0] > 1000) {
+    clickTimestamps.shift();
+  }
+  const len = clickTimestamps.length;
+  // Snabbare än 45 ms mellan två klick ELLER fler än 14 klick/sek
+  if (len >= 2 && (clickTimestamps[len - 1] - clickTimestamps[len - 2]) < 45) {
+    triggerAntiCheat('Autoklicker upptäckt (omänskligt snabbt klickintervall < 45 ms)!');
+    return true;
+  }
+  if (len > 14) {
+    triggerAntiCheat('Autoklicker upptäckt (> 14 klick per sekund)!');
+    return true;
+  }
+  return false;
+}
+
+// 4. Turbo/makro-koll för handkontroll
+function checkGamepadTurbo() {
+  const now = performance.now();
+  gpTurboTimestamps.push(now);
+  while (gpTurboTimestamps.length && now - gpTurboTimestamps[0] > 1000) {
+    gpTurboTimestamps.shift();
+  }
+  const len = gpTurboTimestamps.length;
+  if (len >= 2 && (gpTurboTimestamps[len - 1] - gpTurboTimestamps[len - 2]) < 55) {
+    triggerAntiCheat('"Turbo"/makroknapp på dosa upptäckt!');
+    return true;
+  }
+  if (len > 12) {
+    triggerAntiCheat('"Turbo"/makroknapp på dosa upptäckt (> 12 tryck/sek)!');
+    return true;
+  }
+  return false;
+}
+
+/* =========================================================
+   ENHETS- & INTERNETÖVERVAKARE (TOASTS, KRITISK SPÄRR & OFFLINE)
+   ========================================================= */
+let offlineModeEnabled = false;
+let healthScreenActive = false;
+const toastCooldowns = {};
+
+// Skapa toast-behållare automatiskt
+function showToast(key, title, message, isDanger = false, cooldownMs = 20000) {
+  const now = performance.now();
+  if (toastCooldowns[key] && now - toastCooldowns[key] < cooldownMs) return;
+  toastCooldowns[key] = now;
+
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'health-toast' + (isDanger ? ' danger' : '');
+  toast.innerHTML = `<b>⚠️ ${title}</b>${message}`;
+  container.appendChild(toast);
+
+  // Spela ett diskret pip (använder din beep.mp3)
+  const beep = new Audio('beep.mp3');
+  beep.volume = 0.4;
+  beep.play().catch(() => { return; });
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 350);
+  }, 5000);
+}
+
+// Kritisk spärrskärm eller Offline-skärm
+function showHealthBlockScreen(badge, title, message, details, allowOfflineBtn = false) {
+  if (healthScreenActive || antiCheatTriggered) return;
+  healthScreenActive = true;
+  const prevState = gameState;
+  gameState = 'health_blocked';
+
+  const container = document.getElementById('game-container');
+  if (container) container.style.display = 'none';
+
+stopAlarm();
+playAlarmOnce(allowOfflineBtn ? 'alarm.mp3' : 'emergency_alarm.mp3', 0.7);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'health-block-screen';
+  overlay.style.cssText = [
+    'position:fixed', 'inset:0', 'z-index:999998',
+    'background:#0b1a4a', 'color:#ffffff',
+    'font-family:"Courier New", monospace',
+    'padding:32px 20px', 'overflow:auto',
+    'display:flex', 'flex-direction:column',
+    'justify-content:center', 'align-items:center',
+    'text-align:left', 'cursor:default'
+  ].join(';');
+
+  overlay.innerHTML = `
+    <div style="max-width:780px; width:100%; border:4px solid #fff; padding:26px; background:#081236; box-shadow:0 12px 40px rgba(0,0,0,0.85);">
+      <div style="background:#fff; color:#0b1a4a; display:inline-block; padding:4px 12px; font-weight:bold; font-size:18px; margin-bottom:16px;">
+        ${badge}
+      </div>
+      <h2 style="margin:0 0 12px 0; color:#ff5252; font-size:26px;">${title}</h2>
+      <p style="margin:0 0 16px 0; font-size:17px; line-height:1.5; color:#ffeb3b;">${message}</p>
+      ${details ? `<pre style="background:#000; color:#cfd8dc; padding:14px; border:2px solid #3949ab; font-size:13px; white-space:pre-wrap;">${details}</pre>` : ''}
+      <div style="margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;">
+        <button id="hb-reload-btn" style="padding:12px 22px; font-size:16px; font-weight:bold; font-family:inherit; background:#2ecc71; color:#000; border:3px solid #fff; cursor:pointer;">
+          LADDA OM (F5)
+        </button>
+        ${allowOfflineBtn ? `
+          <button id="hb-offline-btn" style="padding:12px 22px; font-size:16px; font-weight:bold; font-family:inherit; background:#ffca28; color:#000; border:3px solid #fff; cursor:pointer;">
+            SPELA I OFFLINE-LÄGE
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  document.getElementById('hb-reload-btn').onclick = () => location.reload();
+
+  if (allowOfflineBtn) {
+    document.getElementById('hb-offline-btn').onclick = () => {
+      offlineModeEnabled = true;
+      healthScreenActive = false;
+      overlay.remove();
+      if (container) container.style.display = 'flex';
+      gameState = prevState === 'playing' ? 'playing' : 'menu';
+      showToast('offline_on', 'Offline-läge aktiverat', 'Nätverkskontroller är pausade under resten av sessionen.');
+    };
+  }
+}
+
+// 1. Internet- & Ping-koll (pingar Google favicon med timeout)
+async function checkInternetAndPing() {
+  if (offlineModeEnabled || healthScreenActive || antiCheatTriggered) return;
+
+  // Direkt offline
+  if (!navigator.onLine) {
+    showHealthBlockScreen(
+      'NETWORK HALT // OFFLINE',
+      'Ingen internetanslutning',
+      'Enheten är helt offline. Anslut till internet och ladda om, eller aktivera offline-läge.',
+      'Status: navigator.onLine = false',
+      true
+    );
+    return;
+  }
+
+  // Kolla långsamt nätverk via Network Information API
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn) {
+    if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g' || conn.effectiveType === '3g' || (conn.downlink && conn.downlink < 2)) {
+      showToast('slow_net', 'Långsamt internet', `Anslutningen verkar svag (${conn.effectiveType || '?'}, ~${conn.downlink || '?'} Mbps).`);
+    }
+  }
+
+  // Pinga Google favicon för att upptäcka "ansluten utan internet", timeout & hög ping
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 4000);
+  const start = performance.now();
+
+  try {
+    await fetch(`https://www.google.com/favicon.ico?_=${Date.now()}`, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    const ping = Math.round(performance.now() - start);
+
+    if (ping > 350) {
+      showToast('high_ping', 'Hög ping upptäckt', `Svarstid mot internet är ${ping} ms. Spelet kan lagga.`, true);
+    }
+  } catch (err) {
+    clearTimeout(timeoutId);
+    const isTimeout = err && err.name === 'AbortError';
+    showHealthBlockScreen(
+      'NETWORK HALT // NO INTERNET',
+      isTimeout ? 'Internet-timeout!' : 'Ansluten utan internet!',
+      'Kunde inte nå Google (favicon-ping misslyckades). Kontrollera nätverket eller fortsätt i offline-läge.',
+      `Fel: ${isTimeout ? 'Timeout (> 4000 ms)' : 'Nätverksfel / Ingen internetåtkomst'}`,
+      true
+    );
+  }
+}
+
+// 2. Enhetshälsa: Batteri, RAM & Hårddisk
+async function checkDeviceHealth() {
+  if (healthScreenActive || antiCheatTriggered) return;
+
+  // A. Batteri (kräver Chrome/Edge)
+  if (navigator.getBattery) {
+    try {
+      const bat = await navigator.getBattery();
+      const pct = Math.round(bat.level * 100);
+      if (!bat.charging) {
+        if (pct <= 5) {
+          showHealthBlockScreen(
+            'CRITICAL HARDWARE // BATTERY',
+            'Kritiskt lågt batteri!',
+            `Batteriet är på ${pct} % utan laddare. Koppla in ström för att undvika att datorn dör mitt i en match!`,
+            `Batterinivå: ${pct}% | Laddar: Nej`,
+            false
+          );
+          return;
+        } else if (pct <= 20) {
+          showToast('low_bat', 'Lågt batteri', `Endast ${pct} % kvar. Koppla in laddaren!`, true, 30000);
+        }
+      }
+    } catch {}
+  }
+
+  // B. RAM / JS-minne (Chrome/Edge)
+  if (performance.memory) {
+    const used = performance.memory.usedJSHeapSize;
+    const limit = performance.memory.jsHeapSizeLimit;
+    const pct = Math.round((used / limit) * 100);
+    if (pct >= 95) {
+      showHealthBlockScreen(
+        'CRITICAL HARDWARE // OUT OF MEMORY',
+        'RAM-minnet är slut!',
+        'Webbläsaren har slut på arbetsminne. Stäng andra flikar och ladda om spelet.',
+        `Minnesanvändning: ${pct}%`,
+        false
+      );
+      return;
+    } else if (pct >= 80) {
+      showToast('high_ram', 'Högt RAM-utnyttjande', `Webbläsaren använder ${pct} % av tilldelat minne.`, true);
+    }
+  }
+
+  // C. Hårddisk / Lagringsutrymme (Storage API)
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      if (est.quota && est.usage !== undefined) {
+        const freeMB = Math.round((est.quota - est.usage) / (1024 * 1024));
+        const usedPct = Math.round((est.usage / est.quota) * 100);
+        if (usedPct >= 95 || freeMB < 50) {
+          showHealthBlockScreen(
+            'CRITICAL HARDWARE // DISK FULL',
+            'Hårddisken är full!',
+            'Det finns nästan inget ledigt lagringsutrymme kvar. Highscores kan inte sparas och systemet riskerar att krascha.',
+            `Använt: ${usedPct}% | Ledigt utrymme: ~${freeMB} MB`,
+            false
+          );
+          return;
+        } else if (usedPct >= 85) {
+          showToast('low_disk', 'Lite lagringsutrymme kvar', `Disken är ${usedPct} % full (~${freeMB} MB kvar).`, true, 60000);
+        }
+      }
+    } catch {}
+  }
+}
+
+// Lyssna direkt på om nätverket tappas
+window.addEventListener('offline', () => checkInternetAndPing());
+
+// Kör första kollen direkt och sedan var 10:e sekund
+setTimeout(() => {
+  checkInternetAndPing();
+  checkDeviceHealth();
+}, 1500);
+
+setInterval(() => {
+  checkInternetAndPing();
+  checkDeviceHealth();
+}, 10000);
+
+/* =========================================================
+   3. HIGHSCORE (LOCALSTORAGE)
+   ========================================================= */
+const LB_KEY = 'desertShowdown_LAN_LB_v1';
+
+function getLeaderboard() {
+  try {
+    return JSON.parse(localStorage.getItem(LB_KEY)) || [];
+  } catch { return []; }
+}
+
+function saveScore(name, score) {
+  const lb = getLeaderboard();
+  lb.push({ name, score });
+  lb.sort((a, b) => b.score - a.score);
+  const top5 = lb.slice(0, 5);
+  localStorage.setItem(LB_KEY, JSON.stringify(top5));
+  return top5;
+}
+
+function getHiScore() {
+  const lb = getLeaderboard();
+  return lb.length ? lb[0].score : 0;
+}
+
+function renderLeaderboard(elementId) {
+  const lb = getLeaderboard();
+  const el = document.getElementById(elementId);
+  if (!lb.length) {
+    el.innerHTML = `<div style="opacity:0.6; font-size:15px;">---</div>`;
+    return;
+  }
+  el.innerHTML = lb.map((entry, idx) => {
+  const isNewRecord = (idx === 0 && newHiScoreReached && gameState === 'gameover');
+  return `
+    <div class="lb-row ${isNewRecord ? 'hi-blink' : ''}">
+      <span>#${idx + 1} ${entry.name}${isNewRecord ? ' ★ NYTT!' : ''}</span>
+      <span style="color:#ffca28;">${String(entry.score).padStart(6, '0')}</span>
+    </div>
+  `;
+}).join('');
+}
+
+/* =========================================================
+   4. SPELMOTOR & ENTITETER
+   ========================================================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720;
+
+let gameState = 'menu'; // 'menu' | 'playing' | 'gameover'
+let playerName = 'GÄST';
+let score = 0;
+let hiScore = getHiScore();
+let newHiScoreReached = false;
+let combo = 1;
+let consecutiveMisses = 0;
+let health = 100;
+let maxHealth = 100;
+let timeLeft = 30.0;
+let ammo = 6;
+const maxAmmo = 6;
+let isReloading = false;
+let reloadTimer = 0;
+
+let isInCover = false;
+let activeCoverIdx = 1; // 0 = vänster, 1 = mitten, 2 = höger
+let screenShake = 0;
+let lowHpBeepTimer = 0;
+
+// Sikte
+const aim = { x: W / 2, y: H / 2, onTarget: false };
+let inputMode = 'mouse'; // 'mouse' | 'gamepad'
+let gamepadConnected = false;
+let prevGpShoot = false;
+let prevGpLeft = false;
+let prevGpRight = false;
+
+// 3 Förstörbara skydd i förgrunden
+let covers = [];
+function initCovers() {
+  covers = [
+    { id: 0, type: 'crate', x: 250, y: 585, w: 200, h: 135, hp: 100, maxHp: 100, shake: 0 },
+    { id: 1, type: 'barrel', x: 640, y: 585, w: 190, h: 135, hp: 100, maxHp: 100, shake: 0 },
+    { id: 2, type: 'wall', x: 1030, y: 585, w: 210, h: 135, hp: 120, maxHp: 120, shake: 0 }
+  ];
+}
+
+// Fiender, Klockor, Partiklar, Popups
+let enemies = [];
+let clocks = [];
+let particles = [];
+let popups = [];
+let enemySpawnTimer = 0;
+let clockSpawnTimer = 6.5;
+
+const SPAWN_SPOTS = [
+  { x: 180, y: 360 }, { x: 420, y: 330 }, { x: 640, y: 310 },
+  { x: 860, y: 330 }, { x: 1100, y: 360 }, { x: 310, y: 420 },
+  { x: 960, y: 420 }
+];
+
+function spawnEnemy() {
+  const occupied = enemies.map(e => e.spotIdx);
+  const free = SPAWN_SPOTS.map((_, i) => i).filter(i => !occupied.includes(i));
+  if (!free.length) return;
+  const spotIdx = free[Math.floor(Math.random() * free.length)];
+  const spot = SPAWN_SPOTS[spotIdx];
+
+  const roll = Math.random();
+  let type = 'shooter';
+  if (roll < 0.12) type = 'nuke';
+  else if (roll < 0.24) type = 'gold';
+  else if (roll < 0.44) type = 'bomber';
+  else if (roll < 0.66) type = 'passive';
+
+  enemies.push({
+    spotIdx,
+    type,
+    x: spot.x,
+    y: spot.y,
+    vx: type === 'gold' ? (Math.random() < 0.5 ? 270 : -270) : 0,
+    r: type === 'gold' ? 22 : (type === 'bomber' ? 42 : 36),
+    hp: type === 'bomber' ? 2 : 1,
+    maxHp: type === 'bomber' ? 2 : 1,
+    canShoot: type === 'shooter' || type === 'bomber',
+    chargeTime: type === 'bomber' ? 2.8 : 2.3,
+    charge: 0,
+    life: (type === 'gold' ? 3.2 : (type === 'nuke' ? 3.5 : (type === 'passive' ? 4.2 : 999))),
+    hitFlash: 0,
+    popAnim: 0
+  });
+}
+
+function spawnClock() {
+  const fromLeft = Math.random() < 0.5;
+  clocks.push({
+    x: fromLeft ? -40 : W + 40,
+    y: 130 + Math.random() * 140,
+    vx: fromLeft ? (220 + Math.random() * 100) : -(220 + Math.random() * 100),
+    r: 34,
+    bobPhase: Math.random() * Math.PI * 2
+  });
+}
+
+function addPopup(x, y, text, color = '#ffeb3b', size = 34) {
+  popups.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9 });
+}
+
+function spawnParticles(x, y, color, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 80 + Math.random() * 260;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 60,
+      size: 4 + Math.random() * 7,
+      color,
+      life: 0.4 + Math.random() * 0.35
+    });
+  }
+}
+
+/* =========================================================
+   5. INPUT (MUS, TANGENTBORD & HANDKONTROLL)
+   ========================================================= */
+const keys = {};
+let mouseDownRight = false;
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  aim.x = ((e.clientX - rect.left) / rect.width) * W;
+  aim.y = ((e.clientY - rect.top) / rect.height) * H;
+  inputMode = 'mouse';
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (gameState !== 'playing') return;
+  initAudio();
+  if (e.button === 0) {
+  if (!checkAutoClicker()) attemptShoot();
+}
+  if (e.button === 2) mouseDownRight = true;
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 2) mouseDownRight = false;
+});
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('keydown', (e) => {
+  if (gameState !== 'playing') {
+    if (e.key === 'Enter' && gameState === 'menu' && document.activeElement.id === 'player-name-input') {
+      startGame();
+    }
+    return;
+  }
+  keys[e.code] = true;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') switchCover(-1);
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') switchCover(1);
+  if (e.code === 'KeyR') startReload();
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+window.addEventListener('gamepadconnected', () => {
+  gamepadConnected = true;
+  updateGamepadStatusText();
+});
+window.addEventListener('gamepaddisconnected', () => {
+  gamepadConnected = false;
+  updateGamepadStatusText();
+});
+
+function updateGamepadStatusText() {
+  const el = document.getElementById('gamepad-status');
+  el.textContent = gamepadConnected ? LANG[currentLang].gamepadConnected : '';
+}
+
+function switchCover(dir) {
+  activeCoverIdx = Math.max(0, Math.min(2, activeCoverIdx + dir));
+}
+
+function pollGamepad(dt) {
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = gps[0];
+  if (!gp) return false;
+  gamepadConnected = true;
+
+  // Sikte med vänster eller höger spak
+  let ax = Math.abs(gp.axes[0]) > 0.15 ? gp.axes[0] : 0;
+  let ay = Math.abs(gp.axes[1]) > 0.15 ? gp.axes[1] : 0;
+  if (gp.axes.length >= 4 && (Math.abs(gp.axes[2]) > 0.15 || Math.abs(gp.axes[3]) > 0.15)) {
+    ax = Math.abs(gp.axes[2]) > 0.15 ? gp.axes[2] : 0;
+    ay = Math.abs(gp.axes[3]) > 0.15 ? gp.axes[3] : 0;
+  }
+
+  if (ax !== 0 || ay !== 0) {
+    inputMode = 'gamepad';
+    const speed = 780;
+    aim.x = Math.max(10, Math.min(W - 10, aim.x + ax * speed * dt));
+    aim.y = Math.max(10, Math.min(H - 10, aim.y + ay * speed * dt));
+  }
+
+  // Skjut: RT (7) eller A (0)
+  const shootPressed = (gp.buttons[7] && gp.buttons[7].pressed) || (gp.buttons[0] && gp.buttons[0].pressed);
+  if (shootPressed && !prevGpShoot) {
+    lastActivityTime = performance.now();
+if (gameState === 'playing' && !checkGamepadTurbo()) attemptShoot();
+    else if (gameState === 'gameover') startGame();
+  }
+  prevGpShoot = shootPressed;
+
+  // Byt skydd: LB (4) / D-pad Left (14) och RB (5) / D-pad Right (15)
+  const leftPressed = (gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[14] && gp.buttons[14].pressed);
+  const rightPressed = (gp.buttons[5] && gp.buttons[5].pressed) || (gp.buttons[15] && gp.buttons[15].pressed);
+  if (leftPressed && !prevGpLeft && gameState === 'playing') switchCover(-1);
+  if (rightPressed && !prevGpRight && gameState === 'playing') switchCover(1);
+  prevGpLeft = leftPressed;
+  prevGpRight = rightPressed;
+
+  // Skydd: LT (6) eller B (1)
+  return (gp.buttons[6] && gp.buttons[6].pressed) || (gp.buttons[1] && gp.buttons[1].pressed);
+}
+
+/* =========================================================
+   6. SKJUTA, OMLADDNING & SKADA
+   ========================================================= */
+function startReload() {
+  if (isReloading || ammo === maxAmmo) return;
+  isReloading = true;
+  reloadTimer = 0.75;
+  playSound('reload');
+  document.getElementById('reload-text').style.display = 'inline';
+}
+
+function attemptShoot() {
+  if (isInCover || isReloading) return;
+  if (ammo <= 0) {
+    playSound('empty');
+    startReload();
+    return;
+  }
+
+  ammo--;
+  playSound('shoot');
+  screenShake = Math.max(screenShake, 5);
+  updateAmmoUI();
+
+  let hitSomething = false;
+
+  // 1. Kolla klockor först
+  for (let i = clocks.length - 1; i >= 0; i--) {
+    const c = clocks[i];
+    const dist = Math.hypot(aim.x - c.x, aim.y - c.y);
+    if (dist <= c.r + 10) {
+      clocks.splice(i, 1);
+      timeLeft += 5.0;
+      const pts = 250 * combo;
+      addScore(pts);
+      combo = Math.min(8, combo + 1);
+      playSound('clock');
+      spawnParticles(c.x, c.y, '#ffeb3b', 18);
+      addPopup(c.x, c.y - 20, LANG[currentLang].timeBonus, '#39ff14', 42);
+      hitSomething = true;
+      break;
+    }
+  }
+
+  // 2. Kolla fiender & Nukes
+  if (!hitSomething) {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      const dist = Math.hypot(aim.x - e.x, aim.y - e.y);
+      if (dist <= e.r + 8) {
+        hitSomething = true;
+
+        // NUKE: Skjuter du den tar den 50% hälsa + explosion.mp3!
+        if (e.type === 'nuke') {
+          enemies.splice(i, 1);
+          const nukeDmg = Math.round(maxHealth * 0.5);
+          health = Math.max(0, health - nukeDmg);
+          combo = 1;
+          screenShake = 28;
+          playSound('explosion', 1.0);
+          spawnParticles(e.x, e.y, '#ff5722', 35);
+          addPopup(e.x, e.y - 20, `☢️ NUKE! -50% HP`, '#ff1e1e', 46);
+          if (health <= 0) endGame(false);
+          break;
+        }
+
+        e.hp--;
+        e.hitFlash = 0.15;
+        playSound(e.type === 'gold' ? 'gold' : 'hit');
+
+        if (e.hp <= 0) {
+          const basePts = e.type === 'gold' ? 600 : (e.type === 'bomber' ? 300 : (e.type === 'passive' ? 150 : 100));
+          const pts = basePts * combo;
+          addScore(pts);
+          combo = Math.min(8, combo + 1);
+          spawnParticles(e.x, e.y, e.type === 'gold' ? '#ffd700' : '#e74c3c', 18);
+          addPopup(e.x, e.y - 25, e.type === 'gold' ? `GOLD +${pts}!` : `+${pts}`, e.type === 'gold' ? '#ffd700' : '#fff', 38);
+          enemies.splice(i, 1);
+        } else {
+          spawnParticles(e.x, e.y, '#fff', 8);
+          addPopup(e.x, e.y - 25, `HIT!`, '#ff9800', 28);
+        }
+        break;
+      }
+    }
+  }
+
+  if (hitSomething) {
+    consecutiveMisses = 0;
+  } else {
+    combo = 1;
+    consecutiveMisses++;
+    spawnParticles(aim.x, aim.y, '#d7ccc8', 6);
+
+    if (consecutiveMisses >= 3) {
+      playSound('missStreak', 0.85); // Sonic tappar ringar!
+      addPopup(aim.x, aim.y - 25, 'MISS x3!', '#ff5252', 34);
+      consecutiveMisses = 0;
+    }
+  }
+
+  if (ammo === 0) startReload();
+  updateHUD();
+}
+
+function addScore(pts) {
+  score += pts;
+  if (score > hiScore) {
+    hiScore = score;
+    newHiScoreReached = true;
+  }
+}
+
+function enemyFire(enemy) {
+  const cover = covers[activeCoverIdx];
+  const protectedByCover = isInCover && cover.hp > 0;
+  const isBomb = enemy.type === 'bomber';
+
+  if (protectedByCover) {
+    const dmg = isBomb ? 45 : 20;
+    cover.hp = Math.max(0, cover.hp - dmg);
+    cover.shake = 0.25;
+    spawnParticles(cover.x, cover.y - 30, isBomb ? '#ff5722' : '#a1662f', isBomb ? 26 : 16);
+
+    if (cover.hp === 0) {
+      playSound(isBomb ? 'explosion' : 'coverBreak', 0.9);
+      screenShake = isBomb ? 20 : 14;
+      addPopup(cover.x, cover.y - 80, LANG[currentLang].coverBroken, '#ff5252', 36);
+      spawnParticles(cover.x, cover.y, '#ff7043', 28);
+    } else {
+      playSound(isBomb ? 'explosion' : 'coverHit', 0.8);
+      screenShake = isBomb ? 12 : 6;
+    }
+  } else {
+    const dmg = isBomb ? 28 : 14;
+    health = Math.max(0, health - dmg);
+    combo = 1;
+    screenShake = isBomb ? 22 : 16;
+    playSound(isBomb ? 'explosion' : 'playerHurt', 0.9);
+    addPopup(W / 2, H / 2 + 80, isBomb ? `💣 -${dmg} HP` : `-${dmg} HP`, '#ff1e1e', 44);
+    if (health <= 0) endGame(false);
+  }
+  updateHUD();
+}
+
+/* =========================================================
+   7. HUD-UPPDATERING (HÄLSOMÄTARE, VIGNETT, PIP, 7-SEG)
+   ========================================================= */
+function updateAmmoUI() {
+  const pips = document.querySelectorAll('.bullet-pip');
+  pips.forEach((pip, idx) => {
+    pip.classList.toggle('empty', idx >= ammo);
+  });
+}
+
+function updateHUD() {
+  // Poäng & HI
+  document.getElementById('score-display').textContent = String(score).padStart(6, '0');
+
+  const hiEl = document.getElementById('hi-display');
+  hiEl.textContent = `HI: ${String(hiScore).padStart(6, '0')}`;
+  hiEl.classList.toggle('hi-blink', newHiScoreReached);
+
+  // Kombo
+  const comboEl = document.getElementById('combo-display');
+  if (combo > 1) {
+    comboEl.textContent = `COMBO x${combo}`;
+    comboEl.classList.add('active');
+  } else {
+    comboEl.classList.remove('active');
+  }
+
+  // Timer
+  const timerEl = document.getElementById('timer-display');
+  timerEl.textContent = Math.max(0, timeLeft).toFixed(1).padStart(4, '0');
+  timerEl.classList.toggle('low-time', timeLeft <= 5.0);
+
+  // Hälsomätare (Grön -> Gul -> Röd -> Kritisk blink + vignett)
+  const hpPct = (health / maxHealth) * 100;
+  const bar = document.getElementById('health-bar-fill');
+  const icon = document.getElementById('health-icon');
+  const vig = document.getElementById('critical-vignette');
+
+  bar.style.width = `${hpPct}%`;
+  bar.classList.remove('blink');
+  icon.classList.remove('pulse');
+  vig.classList.remove('active');
+
+  if (hpPct > 50) {
+    bar.style.backgroundColor = '#2ecc71'; // Grön
+  } else if (hpPct > 25) {
+    bar.style.backgroundColor = '#f1c40f'; // Gul
+    icon.classList.add('pulse');
+  } else if (hpPct > 10) {
+    bar.style.backgroundColor = '#e74c3c'; // Röd
+    icon.classList.add('pulse');
+  } else {
+    bar.style.backgroundColor = '#ff1e1e'; // Kritisk
+    bar.classList.add('blink');
+    icon.classList.add('pulse');
+    vig.classList.add('active');
+  }
+}
+
+/* =========================================================
+   8. START & GAME OVER
+   ========================================================= */
+function startGame() {
+  initAudio();
+  const rawName = document.getElementById('player-name-input').value;
+  playerName = sanitizeName(rawName);
+  document.getElementById('player-tag').textContent = playerName;
+
+  score = 0;
+  combo = 1;
+  consecutiveMisses = 0;
+  health = 100;
+  timeLeft = 30.0;
+  ammo = maxAmmo;
+  isReloading = false;
+  isInCover = false;
+  activeCoverIdx = 1;
+  enemies = [];
+  clocks = [];
+  particles = [];
+  popups = [];
+  enemySpawnTimer = 0.5;
+  newHiScoreReached = false;
+  clockSpawnTimer = 6.0;
+  lowHpBeepTimer = 0;
+
+  initCovers();
+  document.getElementById('reload-text').style.display = 'none';
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.add('hidden');
+  updateAmmoUI();
+  updateHUD();
+  gameState = 'playing';
+}
+
+function endGame(byTime) {
+  gameState = 'gameover';
+  if (!byTime) {
+    playSound('gameOver', 0.85);          // mario_death_sound.mp3
+  } else if (score >= 8000) {
+    playSound('win', 0.85);               // win.mp3 (Rank S / A)
+  } else {
+    playSound('timeUp', 0.85);            // sad_trombone.mp3
+  }
+  document.getElementById('critical-vignette').classList.remove('active');
+
+  saveScore(playerName, score);
+  renderLeaderboard('go-lb-list');
+  renderLeaderboard('start-lb-list');
+
+  document.getElementById('ui-go-title').textContent = byTime ? LANG[currentLang].gameOverTime : LANG[currentLang].gameOverDead;
+  document.getElementById('go-score-summary').textContent = `${playerName} — ${String(score).padStart(6, '0')}`;
+
+  // Arkad-rank S-E
+  let rank = 'E';
+  if (score >= 12000) rank = 'S';
+  else if (score >= 8000) rank = 'A';
+  else if (score >= 5000) rank = 'B';
+  else if (score >= 2500) rank = 'C';
+  else if (score >= 1000) rank = 'D';
+  document.getElementById('rank-badge').textContent = `RANK ${rank}`;
+
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+function showMenu() {
+  gameState = 'menu';
+  document.getElementById('gameover-screen').classList.add('hidden');
+  document.getElementById('start-screen').classList.remove('hidden');
+  renderLeaderboard('start-lb-list');
+}
+
+/* =========================================================
+   9. UPDATE & RENDER LOOP (FAST DELTA-TIME)
+   ========================================================= */
+let lastTime = performance.now();
+
+function update(dt) {
+  const gpCover = pollGamepad(dt);
+  if (gameState !== 'playing') return;
+  if (performance.now() - lastActivityTime > 8000) {
+  triggerAntiCheat('AFK upptäckt (ingen aktivitet på 8 sekunder under match)!');
+  return;
+}
+
+  // Timer
+  timeLeft -= dt;
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    updateHUD();
+    endGame(true);
+    return;
+  }
+
+  // Skyddsläge
+  const wantCover = keys['Space'] || mouseDownRight || gpCover;
+  isInCover = wantCover;
+  if (isInCover && ammo < maxAmmo && !isReloading) {
+    startReload();
+  }
+
+  // Omladdning
+  if (isReloading) {
+    reloadTimer -= dt;
+    if (reloadTimer <= 0) {
+      isReloading = false;
+      ammo = maxAmmo;
+      document.getElementById('reload-text').style.display = 'none';
+      updateAmmoUI();
+    }
+  }
+
+  // Varningspip vid låg/kritisk hälsa
+  if (health <= 25 && health > 0) {
+    lowHpBeepTimer -= dt;
+    if (lowHpBeepTimer <= 0) {
+      playAlarmOnce('alarm_low_health.mp3', 0.55);
+      lowHpBeepTimer = health <= 10 ? 0.35 : 0.85;
+    }
+  }
+
+  // Skärmskak
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - 35 * dt);
+
+  // Spawna fiender
+  enemySpawnTimer -= dt;
+  if (enemySpawnTimer <= 0 && enemies.length < 4) {
+    spawnEnemy();
+    enemySpawnTimer = Math.max(0.65, 1.45 - (score / 25000));
+  }
+
+  // Spawna bonusklockor
+  clockSpawnTimer -= dt;
+  if (clockSpawnTimer <= 0) {
+    spawnClock();
+    clockSpawnTimer = 7.0 + Math.random() * 4.5;
+  }
+
+  // Uppdatera fiender
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (e.popAnim < 1) e.popAnim = Math.min(1, e.popAnim + dt * 5);
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+
+    // Guldfiende rör sig snabbt i sidled
+    if (e.type === 'gold') {
+      e.x += e.vx * dt;
+      if (e.x < 100 || e.x > W - 100) e.vx *= -1;
+    }
+
+    // Livslängd för passiva, guld och nukes
+    if (!e.canShoot) {
+      e.life -= dt;
+      if (e.life <= 0) {
+        enemies.splice(i, 1);
+        continue;
+      }
+    } else {
+      e.charge += dt;
+      if (e.charge >= e.chargeTime) {
+        enemyFire(e);
+        e.charge = 0;
+      }
+    }
+  }
+
+  // Uppdatera klockor
+  for (let i = clocks.length - 1; i >= 0; i--) {
+    const c = clocks[i];
+    c.x += c.vx * dt;
+    c.bobPhase += dt * 5;
+    c.y += Math.sin(c.bobPhase) * 40 * dt;
+    if (c.x < -80 || c.x > W + 80) clocks.splice(i, 1);
+  }
+
+  // Uppdatera skyddsskak
+  for (const cv of covers) {
+    if (cv.shake > 0) cv.shake = Math.max(0, cv.shake - dt);
+  }
+
+  // Uppdatera partiklar & popups
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 450 * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const pop = popups[i];
+    pop.y -= 55 * dt;
+    pop.life -= dt;
+    if (pop.life <= 0) popups.splice(i, 1);
+  }
+
+  // Kolla om siktet ligger över ett mål (för RÖTT sikte!)
+  aim.onTarget = false;
+  for (const e of enemies) {
+    if (Math.hypot(aim.x - e.x, aim.y - e.y) <= e.r + 8) { aim.onTarget = true; break; }
+  }
+  if (!aim.onTarget) {
+    for (const c of clocks) {
+      if (Math.hypot(aim.x - c.x, aim.y - c.y) <= c.r + 10) { aim.onTarget = true; break; }
+    }
+  }
+
+  updateHUD();
+}
+
+function drawBackground() {
+  // Ökenhimmel (Rango-känsla)
+  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+  sky.addColorStop(0, '#ff7e36');
+  sky.addColorStop(0.55, '#ffb74d');
+  sky.addColorStop(1, '#ffe082');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sol
+  ctx.fillStyle = '#fff9c4';
+  ctx.beginPath();
+  ctx.arc(W * 0.78, 150, 55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Berg/Mesas i bakgrunden
+  ctx.fillStyle = '#c65d28';
+  ctx.beginPath();
+  ctx.moveTo(0, 420);
+  ctx.lineTo(140, 260); ctx.lineTo(310, 260); ctx.lineTo(390, 420);
+  ctx.lineTo(540, 290); ctx.lineTo(760, 290); ctx.lineTo(840, 420);
+  ctx.lineTo(980, 240); ctx.lineTo(1180, 240); ctx.lineTo(1280, 420);
+  ctx.closePath();
+  ctx.fill();
+
+  // Ökenmark
+  const ground = ctx.createLinearGradient(0, 410, 0, H);
+  ground.addColorStop(0, '#d88c4a');
+  ground.addColorStop(1, '#8d4e23');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 410, W, H - 410);
+
+  // Trästaket / Saloon-kant där fiender dyker upp bakom
+  ctx.fillStyle = '#5d341a';
+  ctx.fillRect(0, 430, W, 24);
+  ctx.strokeStyle = '#361c0c';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 430, W, 24);
+}
+
+function drawEnemies() {
+  for (const e of enemies) {
+    const scale = e.popAnim;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.scale(scale, scale);
+
+    // NUKE (Gul/svart radioaktiv varning)
+    if (e.type === 'nuke') {
+      ctx.fillStyle = '#ffeb3b';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#000';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('☢️', 0, 2);
+
+      ctx.fillStyle = '#ff1e1e';
+      ctx.font = 'bold 20px Bangers';
+      ctx.fillText('NO SHOOT!', 0, e.r + 18);
+      ctx.restore();
+      continue;
+    }
+
+    // Färg per fiendetyp
+    let bodyColor = '#c0392b'; // shooter (röd)
+    if (e.type === 'passive') bodyColor = '#2980b9'; // blå (skjuter ej)
+    if (e.type === 'bomber') bodyColor = '#6a1b9a';  // lila (bombkastare)
+    if (e.type === 'gold') bodyColor = '#ffd700';    // guld (snabb & liten)
+
+    ctx.fillStyle = e.hitFlash > 0 ? '#fff' : bodyColor;
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cowboyhatt
+    ctx.fillStyle = e.type === 'gold' ? '#fff59d' : (e.type === 'bomber' ? '#ffca28' : '#3e2723');
+    ctx.fillRect(-e.r * 1.15, -e.r * 0.85, e.r * 2.3, 10);
+    ctx.strokeRect(-e.r * 1.15, -e.r * 0.85, e.r * 2.3, 10);
+    ctx.fillRect(-e.r * 0.65, -e.r * 1.3, e.r * 1.3, 20);
+    ctx.strokeRect(-e.r * 0.65, -e.r * 1.3, e.r * 1.3, 20);
+
+    // Ögon
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-e.r * 0.38, -8, 9, 9);
+    ctx.fillRect(e.r * 0.12, -8, 9, 9);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(-e.r * 0.30, -5, 4, 4);
+    ctx.fillRect(e.r * 0.20, -5, 4, 4);
+
+    // Varningsring bara för fiender som skjuter
+    if (e.canShoot) {
+      const ratio = e.charge / e.chargeTime;
+      ctx.strokeStyle = ratio > 0.7 ? '#ff1e1e' : '#ffeb3b';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.stroke();
+
+      if (ratio > 0.72) {
+        ctx.fillStyle = '#ff1e1e';
+        ctx.font = 'bold 28px Luckiest Guy';
+        ctx.textAlign = 'center';
+        ctx.fillText(e.type === 'bomber' ? '💣!' : '!', 0, -e.r - 20);
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawClocks() {
+  for (const c of clocks) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Klockkropp
+    ctx.fillStyle = '#ffca28';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Urtavla
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r - 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Visare
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -16);
+    ctx.moveTo(0, 0); ctx.lineTo(12, 6);
+    ctx.stroke();
+
+    // "+5s" tagg
+    ctx.fillStyle = '#39ff14';
+    ctx.font = 'bold 20px Bangers';
+    ctx.textAlign = 'center';
+    ctx.fillText('+5s', 0, c.r + 22);
+
+    ctx.restore();
+  }
+}
+
+function drawCovers() {
+  for (let i = 0; i < covers.length; i++) {
+    const cv = covers[i];
+    const isActive = i === activeCoverIdx;
+    const pct = cv.hp / cv.maxHp;
+
+    ctx.save();
+    const sx = cv.shake > 0 ? (Math.random() - 0.5) * 12 : 0;
+    const sy = cv.shake > 0 ? (Math.random() - 0.5) * 12 : 0;
+    ctx.translate(cv.x + sx, cv.y + sy);
+
+    // Markering för aktivt skydd
+    if (isActive) {
+      ctx.fillStyle = isInCover ? 'rgba(46, 204, 113, 0.35)' : 'rgba(255, 202, 40, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 75, cv.w * 0.65, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (cv.hp <= 0) {
+      // STADIUM 4: Helt trasigt (bara spillror kvar)
+      ctx.fillStyle = '#4e342e';
+      ctx.fillRect(-65, 55, 45, 16);
+      ctx.fillRect(10, 60, 55, 14);
+      ctx.fillRect(-20, 48, 35, 12);
+      if (isActive && isInCover) {
+        ctx.fillStyle = '#ff5252';
+        ctx.font = '24px Bangers';
+        ctx.textAlign = 'center';
+        ctx.fillText(LANG[currentLang].noCover, 0, 20);
+      }
+      ctx.restore();
+      continue;
+    }
+
+    // Grundfärg beroende på typ
+    let baseColor = cv.type === 'wall' ? '#7f8c8d' : (cv.type === 'barrel' ? '#8e5a2b' : '#b87333');
+    if (pct <= 0.39) baseColor = '#7b241c'; // Kritiskt stadium (rödtonat/skadat)
+
+    ctx.fillStyle = baseColor;
+    ctx.strokeStyle = isActive ? '#ffca28' : '#000';
+    ctx.lineWidth = isActive ? 6 : 4;
+
+    ctx.fillRect(-cv.w / 2, -cv.h / 2, cv.w, cv.h);
+    ctx.strokeRect(-cv.w / 2, -cv.h / 2, cv.w, cv.h);
+
+    // Detaljer (plankor/band)
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-cv.w / 2, -cv.h / 6); ctx.lineTo(cv.w / 2, -cv.h / 6);
+    ctx.moveTo(-cv.w / 2, cv.h / 6); ctx.lineTo(cv.w / 2, cv.h / 6);
+    ctx.stroke();
+
+    // STADIUM 2 (74% - 40%): Sprickor & kulhål
+    if (pct <= 0.74) {
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-40, -50); ctx.lineTo(-10, -10); ctx.lineTo(-30, 25);
+      ctx.moveTo(35, -35); ctx.lineTo(15, 5);
+      ctx.stroke();
+    }
+
+    // STADIUM 3 (39% - 1%): Stora hål + varning
+    if (pct <= 0.39) {
+      ctx.fillStyle = '#1a0d0a';
+      ctx.beginPath();
+      ctx.arc(-25, -15, 20, 0, Math.PI * 2);
+      ctx.arc(30, 15, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Liten HP-mätare på skyddet
+    ctx.fillStyle = '#000';
+    ctx.fillRect(-50, cv.h / 2 + 6, 100, 10);
+    ctx.fillStyle = pct > 0.5 ? '#2ecc71' : (pct > 0.25 ? '#f1c40f' : '#e74c3c');
+    ctx.fillRect(-48, cv.h / 2 + 8, 96 * pct, 6);
+
+    ctx.restore();
+  }
+}
+
+function drawCrosshair() {
+  if (gameState !== 'playing') return;
+  ctx.save();
+  ctx.translate(aim.x, aim.y);
+
+  // RÖTT när man siktar på något, annars vitt/cyan!
+  const color = aim.onTarget ? '#ff1e1e' : '#ffffff';
+  const radius = aim.onTarget ? 22 : 18;
+
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.moveTo(-radius - 8, 0); ctx.lineTo(-6, 0);
+  ctx.moveTo(6, 0); ctx.lineTo(radius + 8, 0);
+  ctx.moveTo(0, -radius - 8); ctx.lineTo(0, -6);
+  ctx.moveTo(0, 6); ctx.lineTo(0, radius + 8);
+  ctx.stroke();
+
+  // Mittpunkt
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, aim.onTarget ? 4 : 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function render() {
+  ctx.save();
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+  }
+
+  // Om spelaren duckar i skydd, sänk kameran lite för Rango-känsla!
+  if (isInCover && gameState === 'playing') {
+    ctx.translate(0, 48);
+  }
+
+  drawBackground();
+  drawClocks();
+  drawEnemies();
+  drawCovers();
+
+  // Partiklar
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+
+  // Popups
+  for (const pop of popups) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+    ctx.font = `${pop.size}px Bangers`;
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 5;
+    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // Skydds-indikator i nederkant
+  if (isInCover && gameState === 'playing' && covers[activeCoverIdx].hp > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(W / 2 - 170, H - 56, 340, 40);
+    ctx.fillStyle = '#2ecc71';
+    ctx.font = '24px Luckiest Guy';
+    ctx.textAlign = 'center';
+    ctx.fillText(LANG[currentLang].inCover, W / 2, H - 28);
+  }
+
+  drawCrosshair();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+// Initiera
+setLang('sv');
+initCovers();
+renderLeaderboard('start-lb-list');
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
