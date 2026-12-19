@@ -988,12 +988,7 @@ input[type="range"]:active {
   } catch (e) {}
 
   if ((cores > 0 && cores < 4) || ram < 4 || (gpuName && oldGpuRegex.test(gpuName))) {
-    blockDevice(
-      'OLD_HARDWARE',
-      'FÖR GAMMAL DATOR UPPTÄCKT!',
-      'Datorn ser ut att vara äldre än 2023 (CPU-kärnor: ' + (cores || '?') + ', RAM: ' + ram + ' GB' +
-      (gpuName ? ', GPU: ' + gpuName : '') + '). Dags att uppgradera hårdvaran!'
-    );
+    return;
   }
 })();
 </script>
