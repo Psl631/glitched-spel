@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4-Spelares Bombquiz: Last Player Standing — LAN Stage Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #050811;
+      --bg-panel: #0c1324;
+      --accent-yellow: #facc15;
+      --accent-red: #ef4444;
+      --accent-cyan: #22d3ee;
+      --accent-green: #22c55e;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    /* Subtil e-sport rutnätsbakgrund */
+    .bg-stage-grid {
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 60%),
+        radial-gradient(circle at 50% 100%, rgba(239, 68, 68, 0.10) 0%, transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    /* Animationer för bomb, gnista och explosion */
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(1) rotate(-2deg); }
+      50% { transform: scale(1.08) rotate(2deg); }
+    }
+
+    @keyframes bombPanic {
+      0%, 100% { transform: scale(1.04) translate(0, 0) rotate(-4deg); }
+      25% { transform: scale(1.16) translate(-3px, 2px) rotate(4deg); }
+      50% { transform: scale(1.08) translate(3px, -2px) rotate(-3deg); }
+      75% { transform: scale(1.18) translate(-2px, -2px) rotate(3deg); }
+    }
+
+    @keyframes sparkFlicker {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.4); }
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-14px, -10px); }
+      20% { transform: translate(14px, 8px); }
+      30% { transform: translate(-12px, 12px); }
+      40% { transform: translate(12px, -8px); }
+      50% { transform: translate(-8px, 6px); }
+      60% { transform: translate(8px, -6px); }
+      70% { transform: translate(-5px, 4px); }
+      80% { transform: translate(5px, -4px); }
+    }
+
+    @keyframes flashGreen {
+      0% { box-shadow: inset 0 0 90px rgba(34, 197, 94, 0.75); }
+      100% { box-shadow: inset 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    @keyframes flashRed {
+      0% { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.85); }
+      100% { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .animate-bomb-normal {
+      animation: bombPulse 0.8s infinite ease-in-out;
+    }
+
+    .animate-bomb-panic {
+      animation: bombPanic 0.25s infinite linear;
+    }
+
+    .animate-spark {
+      animation: sparkFlicker 0.15s infinite alternate;
+    }
+
+    .shake-active {
+      animation: screenShake 0.55s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    .flash-green {
+      animation: flashGreen 0.5s ease-out;
+    }
+
+    .flash-red {
+      animation: flashRed 0.6s ease-out;
+    }
+
+    /* Aktivt spelarkort glöd */
+    .player-card-active {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 35px rgba(250, 204, 21, 0.35), inset 0 0 20px rgba(250, 204, 21, 0.12);
+      transform: translateY(-4px) scale(1.02);
+    }
+
+    .player-card-danger {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 45px rgba(239, 68, 68, 0.55), inset 0 0 25px rgba(239, 68, 68, 0.22);
+    }
+
+    .eliminated-stamp {
+      transform: rotate(-12deg);
+      border: 4px solid #ef4444;
+      color: #ef4444;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-stage-grid min-h-screen flex flex-col justify-between">
+
+  <!-- TOPP-HEADER (Syns alltid) -->
+  <header class="w-full border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md px-4 py-3 sm:px-8 flex flex-wrap items-center justify-between gap-3 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+        <!-- SVG Bomb-ikon -->
+        <svg class="w-7 h-7 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.25 4.533A9.707 9.707 0 006 3a9.735 9.735 0 00-3.25.555.75.75 0 00-.5.707v14.25a.75.75 0 001 .707A8.237 8.237 0 016 18.75c1.995 0 3.823.707 5.25 1.886V4.533z" opacity="0"/>
+          <circle cx="10.5" cy="14.5" r="7.5"/>
+          <path d="M15.5 8.5L17.5 6.5M17.5 6.5C18.5 5.5 20.5 5.5 21.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="21.5" cy="6.5" r="1.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">LAN STAGE EDITION</span>
+          <span id="headerModeBadge" class="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-yellow-400/15 text-yellow-300 border border-yellow-400/30">KÖ-LÄGE</span>
+        </div>
+        <h1 class="font-display text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white uppercase">
+          4-Spelares Bombquiz: <span class="text-yellow-400">Last Player Standing</span>
+        </h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button onclick="openRulesModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold text-sm sm:text-base flex items-center gap-2 transition cursor-pointer">
+        <span>📜</span>
+        <span>Turneringsregler</span>
+      </button>
+
+      <button id="muteBtn" onclick="toggleMute()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm sm:text-base flex items-center gap-2 transition cursor-pointer" title="Slå av/på ljud">
+        <span id="muteIcon">🔊</span>
+        <span id="muteLabel" class="hidden sm:inline">Ljud PÅ</span>
+      </button>
+
+      <button id="abortBtn" onclick="confirmReturnToMenu()" class="hidden px-3.5 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-700/60 text-red-200 font-bold text-sm sm:text-base transition cursor-pointer">
+        Avbryt Heat
+      </button>
+    </div>
+  </header>
+
+  <!-- HUVUDINNEHÅLL -->
+  <main id="appContainer" class="flex-1 w-full max-w-[1600px] mx-auto px-4 py-5 sm:px-8 flex flex-col justify-center">
+
+    <!-- ==================== 1. STARTMENY / LOBBY ==================== -->
+    <section id="setupScreen" class="w-full space-y-6">
+      
+      <!-- Tydlig Regelbanner direkt på startskärmen -->
+      <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900 border-2 border-cyan-500/40 p-5 sm:p-6 shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl sm:text-3xl">🧠</span>
+            <div>
+              <h2 class="font-display text-xl sm:text-2xl font-bold text-cyan-300 uppercase tracking-wide">Officiella Turneringsregler — Endast Hjärnan Får Användas!</h2>
+              <p class="text-slate-400 text-sm sm:text-base">Inga mobiler, ingen Google och inga rop från publiken under pågående omgång.</p>
+            </div>
+          </div>
+          <button onclick="openRulesModal()" class="self-start lg:self-auto px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold text-sm uppercase tracking-wider transition cursor-pointer">
+            Visa i helskärm för publiken ↗
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-sm sm:text-base">
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-black">1</span>
+            <p><strong class="text-white">Endast hjärnan:</strong> Alla mobiler i fickan. Inget fusk eller publikhjälp tillåts.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-yellow-500/20 text-yellow-300 font-black">2</span>
+            <p><strong class="text-white">15–30 sek doldt stubin-spann:</strong> Bomben tickar ner obarmhärtigt tills den smäller.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 font-black">3</span>
+            <p><strong class="text-white">Unika slumpade frågor:</strong> Blandad svårighetsgrad (<span class="text-green-400 font-bold">Lätt</span>, <span class="text-yellow-400 font-bold">Medel</span>, <span class="text-red-400 font-bold">Svår</span>) för varje tur.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-green-500/20 text-green-300 font-black">4</span>
+            <p><strong class="text-green-400">Rätt svar:</strong> Bomben skickas vidare till nästa levande spelare (stubinen fortsätter ticka!).</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-orange-500/20 text-orange-300 font-black">5</span>
+            <p><strong class="text-red-400">Fel svar:</strong> Du <strong class="underline">BEHÅLLER</strong> bomben och får en ny fråga tills du svarar rätt eller den smäller!</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 font-black">6</span>
+            <p><strong class="text-white">Explosion = −1 liv:</strong> 0 liv = <span class="text-red-400 font-bold">UTSLAGEN</span>. Sista spelaren kvar vinner!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inställningar & Spelaruppställning -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Vänster kolumn: 4 Spelare -->
+        <div class="lg:col-span-6 rounded-2xl bg-slate-900/90 border border-slate-800 p-6 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display text-xl sm:text-2xl font-bold text-white uppercase">1. Deltagare i Heatet (4 Spelare)</h3>
+              <button onclick="fillSampleNames()" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                Slumpa LAN-nicknames
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="playerInputsGrid">
+              <!-- Genereras av JS -->
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+            <span>Frågebank laddad: <strong id="questionBankCount" class="text-cyan-400">85 frågor</strong> (Lätt / Medel / Svår)</span>
+            <button onclick="resetUsedQuestions()" class="text-cyan-400 hover:underline cursor-pointer">Återställ spelade frågor</button>
+          </div>
+        </div>
+
+        <!-- Höger kolumn: Kontrolläge & Matchinställningar -->
+        <div class="lg:col-span-6 rounded-2xl bg-slate-900/90 border border-slate-800 p-6 shadow-xl flex flex-col justify-between space-y-5">
+          <div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold text-white uppercase mb-4">2. Kontrolläge & Bombinställningar</h3>
+            
+            <!-- Val av kontrolläge -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <button id="modeQueueBtn" onclick="selectControlMode('queue')" class="p-4 rounded-xl border-2 border-yellow-400 bg-yellow-400/10 text-left transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-display font-bold text-lg text-yellow-300">⌨️ Kö-läge (Delat)</span>
+                  <span id="modeQueueCheck" class="text-yellow-400 font-black">✓ VALD</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300">En kontrollstation (tangenter <strong>1–4</strong> eller klick). 1,5 sek byte-paus vid rätt svar så nästa spelare hinner fram.</p>
+              </button>
+
+              <button id="modeBuzzBtn" onclick="selectControlMode('buzz')" class="p-4 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-slate-500 text-left transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-display font-bold text-lg text-cyan-300">🎛️ Buzz-dosor / 4 Zoner</span>
+                  <span id="modeBuzzCheck" class="hidden text-cyan-400 font-black">✓ VALD</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300">Alla 4 spelare har egna fysiska knappar samtidigt. Omedelbar överlämning utan paus!</p>
+              </button>
+            </div>
+
+            <!-- Key-binding konfiguration för Buzz-dosor (visas när Buzz-läge är valt) -->
+            <div id="buzzConfigPanel" class="hidden mb-5 p-4 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-cyan-300 uppercase tracking-wide">Knappmappning (Klicka på en knapp för att binda om)</span>
+                <button onclick="resetDefaultKeybinds()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Återställ standard</button>
+              </div>
+              <div id="keybindRows" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                <!-- Genereras av JS -->
+              </div>
+              <div id="keybindTestStatus" class="text-xs text-slate-400 italic">
+                Tips: Tryck på valfri knapp på en inkopplad USB-buzzer/tangentbord för att testa att rätt spelare lyser upp!
+              </div>
+            </div>
+
+            <!-- Liv & Stubin-inställningar -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Antal Liv / Spelare</label>
+                <select id="livesSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-yellow-400">
+                  <option value="2">2 Liv (Snabbt heat)</option>
+                  <option value="3" selected>3 Liv (Standard)</option>
+                  <option value="4">4 Liv (Långt heat)</option>
+                </select>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Bombens Stubin</label>
+                <select id="fuseRangeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-yellow-400">
+                  <option value="15-30" selected>15 – 30 sek (Standard)</option>
+                  <option value="12-22">12 – 22 sek (Turbo)</option>
+                  <option value="20-35">20 – 35 sek (Maraton)</option>
+                </select>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Timer-visning på scen</label>
+                <select id="timerDisplaySelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-yellow-400">
+                  <option value="hidden" selected>Dold (Maximal spänning!)</option>
+                  <option value="visible">Synlig nedräkning</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- STARTKNAPP -->
+          <button onclick="startGame()" class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:from-yellow-300 hover:to-orange-400 text-slate-950 font-display font-black text-2xl sm:text-3xl uppercase tracking-wider shadow-xl shadow-yellow-500/25 transform hover:scale-[1.01] active:scale-[0.99] transition cursor-pointer">
+            💣 STARTA BOMBQUIZET!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. AKTIVT SPEL (SCENVY) ==================== -->
+    <section id="gameScreen" class="hidden w-full flex-col gap-5">
+      
+      <!-- 4 Spelarpaneler överst -->
+      <div id="playersGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <!-- Genereras av JS -->
+      </div>
+
+      <!-- Central Bomb- & Frågearena -->
+      <div id="arenaBox" class="relative rounded-3xl bg-slate-900/95 border-2 border-slate-700/80 p-5 sm:p-8 shadow-2xl overflow-hidden">
+        
+        <!-- Överlagring vid Kö-byte, Explosion eller Feedback -->
+        <div id="statusOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center text-center p-6">
+          <div id="overlayIcon" class="text-6xl sm:text-8xl mb-3">💣</div>
+          <h2 id="overlayTitle" class="font-display text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-wide text-yellow-400 mb-2">
+            BYT SPELARE!
+          </h2>
+          <p id="overlaySubtitle" class="text-lg sm:text-2xl text-slate-200 font-semibold max-w-2xl">
+            Nästa spelare kliver fram till tangentbordet...
+          </p>
+        </div>
+
+        <!-- Topprad i Arenan: Vem håller bomben + Visuell Stubin -->
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-4">
+            <div id="bombVisualWrapper" class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950 border-2 border-yellow-400/60 flex items-center justify-center animate-bomb-normal">
+              <span class="text-4xl sm:text-5xl">💣</span>
+              <span id="fuseSpark" class="absolute -top-2 -right-2 text-2xl animate-spark">🔥</span>
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-bold uppercase tracking-widest text-yellow-400">BOMBEN HÅLLS JUST NU AV:</div>
+              <div id="activePlayerBannerName" class="font-display text-2xl sm:text-4xl font-black text-white uppercase tracking-tight">
+                SPELARE 1
+              </div>
+              <div id="activePlayerControlsHint" class="text-xs sm:text-sm text-cyan-300 font-semibold mt-0.5">
+                Tryck 1, 2, 3 eller 4 för att svara!
+              </div>
+            </div>
+          </div>
+
+          <!-- Stubin-mätare & Eventuell Timer -->
+          <div class="w-full lg:w-96 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">STUBIN-STATUS</span>
+              <span id="timerTextDisplay" class="font-display text-lg font-black text-yellow-400">🔥 TICKAR...</span>
+            </div>
+            <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden p-0.5">
+              <div id="fuseProgressBar" class="h-full rounded-full bg-gradient-to-r from-green-400 via-yellow-400 to-red-500 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1.5 font-semibold">
+              <span>RÄTT = SKICKA VIDARE</span>
+              <span class="text-red-400">FEL = BEHÅLL BOMBEN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Frågeområde -->
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="questionDifficultyBadge" class="px-3.5 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-green-500/20 text-green-300 border border-green-500/40">
+                LÄTT
+              </span>
+              <span id="questionCategoryBadge" class="px-3.5 py-1 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                GAMING & TEKNIK
+              </span>
+            </div>
+            <span id="feedbackToast" class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-400">
+              Svara rätt för att bli av med bomben!
+            </span>
+          </div>
+
+          <!-- Själva frågan (Extra stor text för LAN-scen) -->
+          <div class="min-h-[100px] sm:min-h-[120px] flex items-center justify-center text-center px-2">
+            <h2 id="questionText" class="font-display text-2xl sm:text-4xl md:text-[42px] font-bold text-white leading-tight">
+              Laddar fråga...
+            </h2>
+          </div>
+
+          <!-- 4 Svarsalternativ -->
+          <div id="answersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
+            <!-- Genereras av JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. VINNARSKÄRM (LAST PLAYER STANDING) ==================== -->
+    <section id="winnerScreen" class="hidden w-full max-w-4xl mx-auto text-center space-y-6 py-6">
+      <div class="rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-yellow-400 p-8 sm:p-12 shadow-2xl shadow-yellow-500/20 relative overflow-hidden">
+        <div class="text-6xl sm:text-8xl mb-4 animate-bounce">🏆</div>
+        <div class="inline-block px-4 py-1.5 rounded-full bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-display font-bold text-sm sm:text-base uppercase tracking-widest mb-3">
+          LAST PLAYER STANDING — HEAT VINNARE
+        </div>
+        <h2 id="winnerNameDisplay" class="font-display text-4xl sm:text-6xl md:text-7xl font-black text-white uppercase tracking-tight mb-4">
+          SPELARE 1
+        </h2>
+        <p class="text-slate-300 text-lg sm:text-xl max-w-xl mx-auto mb-8">
+          Överlevde alla explosioner med enbart hjärnan som vapen och stod kvar ensam när röken lade sig!
+        </p>
+
+        <!-- Matchstatistik för alla 4 spelare -->
+        <div id="finalStatsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 text-left">
+          <!-- Genereras av JS -->
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <button onclick="rematchSamePlayers()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-300 hover:to-orange-400 text-slate-950 font-display font-black text-xl uppercase tracking-wider shadow-lg transition cursor-pointer">
+            🔄 Revansch (Samma spelare)
+          </button>
+          <button onclick="returnToMenu()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-display font-bold text-xl uppercase tracking-wider transition cursor-pointer">
+            👥 Nytt Heat (Nya spelare)
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: TURNERINGSREGLER I HELSKÄRM ==================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-lg flex items-center justify-center p-4 sm:p-8">
+    <div class="w-full max-w-4xl rounded-3xl bg-slate-900 border-2 border-cyan-400/60 p-6 sm:p-10 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-cyan-400">BEACON LAN — SCEN- & TURNERINGSREGLER</span>
+          <h2 class="font-display text-2xl sm:text-4xl font-black text-white uppercase">4-Spelares Bombquiz: Last Player Standing</h2>
+        </div>
+        <button onclick="closeRulesModal()" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-4 text-base sm:text-xl text-slate-200">
+        <div class="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/40">
+          <strong class="text-cyan-300 block text-lg sm:text-2xl mb-1">1. Endast hjärnan får användas!</strong>
+          Inga mobiltelefoner, smartklockor, Google-sökningar eller publikhjälp tillåts. Vid fusk eller publikrop diskvalificeras eller ogiltigförklaras frågan direkt av spelledaren.
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+          <strong class="text-yellow-400 block text-lg sm:text-2xl mb-1">2. Dold stubin på 15–30 sekunder</strong>
+          Varje bomb har en slumpad total brinntid mellan 15 och 30 sekunder. Stubinen tickar ner kontinuerligt mellan spelarna ända tills bomben detonerar.
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+          <strong class="text-green-400 block text-lg sm:text-2xl mb-1">3. Rätt svar = Bomben skickas vidare</strong>
+          Svarar du rätt skickas bomben omedelbart vidare till nästa överlevande spelare med en ny slumpad fråga – och stubinen fortsätter ticka från den tid som är kvar!
+        </div>
+
+        <div class="p-4 rounded-2xl bg-red-950/30 border border-red-500/40">
+          <strong class="text-red-400 block text-lg sm:text-2xl mb-1">4. Fel svar = Du BEHÅLLER bomben!</strong>
+          Svarar du fel stannar bomben hos dig! Du får en ny slumpad fråga och måste svara rätt innan bomben smäller.
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+          <strong class="text-orange-400 block text-lg sm:text-2xl mb-1">5. Explosion & Eliminering</strong>
+          Den spelare som håller bomben när den sprängs förlorar <strong>1 liv</strong>. När dina liv når <strong>0</strong> är du <strong>UTSLAGEN</strong>. Sista spelaren kvar vinner heatet!
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeRulesModal()" class="px-8 py-3.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-black text-lg uppercase tracking-wider cursor-pointer">
+          Uppfattat — Stäng regler
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="w-full border-t border-slate-900 bg-slate-950/80 py-2.5 px-6 text-center text-xs text-slate-500">
+    4-Spelares Bombquiz: Last Player Standing • Byggt för LAN-scen & storbild (Offline-redo med Web Audio API)
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. STOR FRÅGEBANK PÅ SVENSKA (84 unika frågor: Lätt, Medel, Svår)
+    // =========================================================================
+    const QUESTION_BANK = [
+      // --- LÄTT (28 frågor) ---
+      { diff: "Lätt", cat: "Gaming", q: "Vilken färg har Mario på sin keps?", a: ["Röd", "Grön", "Blå", "Gul"], correct: 0 },
+      { diff: "Lätt", cat: "Gaming", q: "Vad heter huvudpersonen i spelserien The Legend of Zelda?", a: ["Zelda", "Link", "Ganon", "Epona"], correct: 1 },
+      { diff: "Lätt", cat: "Gaming", q: "Vilket block i Minecraft kan man bara bryta med en diamanthacka eller netheritehacka?", a: ["Järnmalm", "Obsidian", "Kullerstensblock", "Sandsten"], correct: 1 },
+      { diff: "Lätt", cat: "Gaming", q: "Vilket företag utvecklade Counter-Strike och Half-Life?", a: ["Valve", "Blizzard", "Ubisoft", "Electronic Arts"], correct: 0 },
+      { diff: "Lätt", cat: "Gaming", q: "Vad heter den blå igelkotten som samlar guldringar?", a: ["Crash Bandicoot", "Spyro", "Sonic", "Tails"], correct: 2 },
+      { diff: "Lätt", cat: "Gaming", q: "Hur många spelare är det i ett standardlag i Counter-Strike 2?", a: ["4", "5", "6", "7"], correct: 1 },
+      { diff: "Lätt", cat: "Popkultur", q: "Vilken trollkarlsskola går Harry Potter på?", a: ["Beauxbatons", "Durmstrang", "Hogwarts", "Ilvermorny"], correct: 2 },
+      { diff: "Lätt", cat: "Popkultur", q: "Vad heter den lilla gröna figuren i The Mandalorian som fansen kallade 'Baby Yoda'?", a: ["Grogu", "Yaddle", "Boba", "Gizmo"], correct: 0 },
+      { diff: "Lätt", cat: "Popkultur", q: "Vilken superhjälte kommer från planeten Krypton?", a: ["Batman", "Iron Man", "Superman", "Spider-Man"], correct: 2 },
+      { diff: "Lätt", cat: "Geografi", q: "Vilken är Norges huvudstad?", a: ["Bergen", "Trondheim", "Oslo", "Stavanger"], correct: 2 },
+      { diff: "Lätt", cat: "Geografi", q: "Vilket är världens största hav?", a: ["Atlanten", "Indiska oceanen", "Stilla havet", "Norra ishavet"], correct: 2 },
+      { diff: "Lätt", cat: "Geografi", q: "I vilket land ligger Eiffeltornet?", a: ["Italien", "Spanien", "Frankrike", "Belgien"], correct: 2 },
+      { diff: "Lätt", cat: "Vetenskap", q: "Vilken planet är närmast solen?", a: ["Venus", "Mars", "Merkurius", "Jorden"], correct: 2 },
+      { diff: "Lätt", cat: "Vetenskap", q: "Vad är den kemiska beteckningen för vatten?", a: ["CO2", "H2O", "O2", "NaCl"], correct: 1 },
+      { diff: "Lätt", cat: "Vetenskap", q: "Hur många ben har en vanlig spindel?", a: ["6", "8", "10", "12"], correct: 1 },
+      { diff: "Lätt", cat: "Teknik", q: "Vad står förkortningen 'CPU' för i en dator?", a: ["Central Processing Unit", "Computer Power Unit", "Core Performance Utility", "Central Program User"], correct: 0 },
+      { diff: "Lätt", cat: "Teknik", q: "Vilket företag ligger bakom operativsystemet Windows?", a: ["Apple", "Google", "Microsoft", "IBM"], correct: 2 },
+      { diff: "Lätt", cat: "Sport", q: "Hur många spelare har ett fotbollslag på planen samtidigt under en vanlig match?", a: ["9", "10", "11", "12"], correct: 2 },
+      { diff: "Lätt", cat: "Sport", q: "I vilken sport tävlar man i Wimbledon?", a: ["Golf", "Tennis", "Badminton", "Bordtennis"], correct: 1 },
+      { diff: "Lätt", cat: "Allmänbildning", q: "Hur många dagar har ett skottår?", a: ["364", "365", "366", "367"], correct: 2 },
+      { diff: "Lätt", cat: "Allmänbildning", q: "Vilken färg får man om man blandar blått och gult?", a: ["Lila", "Orange", "Grönt", "Brunt"], correct: 2 },
+      { diff: "Lätt", cat: "Gaming", q: "Vilket föremål i Mario Kart jagar spelaren på första plats?", a: ["Rött skal", "Grönt skal", "Blått taggigt skal", "Blixten"], correct: 2 },
+      { diff: "Lätt", cat: "Gaming", q: "Vad heter valutan i Fortnite?", a: ["Minecoins", "V-Bucks", "Robux", "Riot Points"], correct: 1 },
+      { diff: "Lätt", cat: "Popkultur", q: "Vem sjunger låten 'Blinding Lights'?", a: ["Drake", "The Weeknd", "Post Malone", "Justin Bieber"], correct: 1 },
+      { diff: "Lätt", cat: "Allmänbildning", q: "Hur många minuter går det på 2,5 timmar?", a: ["120", "130", "150", "180"], correct: 2 },
+      { diff: "Lätt", cat: "Geografi", q: "Vilken är Sveriges största sjö?", a: ["Vättern", "Mälaren", "Vänern", "Hjälmaren"], correct: 2 },
+      { diff: "Lätt", cat: "Gaming", q: "Vilket djur är Pikachu baserad på?", a: ["En kanin", "En mus/gnagare", "En räv", "En katt"], correct: 1 },
+      { diff: "Lätt", cat: "Teknik", q: "Vilket kortkommando klistrar in kopierad text i Windows?", a: ["Ctrl + C", "Ctrl + X", "Ctrl + V", "Ctrl + Z"], correct: 2 },
+
+      // --- MEDEL (28 frågor) ---
+      { diff: "Medel", cat: "Gaming", q: "Vilket år släpptes originalspelet Minecraft i sin fullständiga version 1.0?", a: ["2009", "2011", "2013", "2015"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "Vad heter staden där Grand Theft Auto: Vice City utspelar sig?", a: ["Los Santos", "Liberty City", "Vice City", "San Fierro"], correct: 2 },
+      { diff: "Medel", cat: "Gaming", q: "Vilken svensk spelstudio utvecklade Battlefield-serien?", a: ["Mojang", "DICE", "Massive Entertainment", "Starbreeze"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "Vad heter huvudkaraktären i God of War-serien?", a: ["Ares", "Kratos", "Atreus", "Zeus"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "Vilket vapen kostar 2700$ för Terrorists i Counter-Strike 2?", a: ["M4A4", "AK-47", "AWP", "Galil AR"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "I vilket spel tävlar man med raketdrivna bilar i fotboll?", a: ["Trackmania", "Rocket League", "Burnout Paradise", "Wreckfest"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "Vad heter rymdskeppet där spelet Among Us utspelar sig på standardkartan?", a: ["The Skeld", "Polus", "Mira HQ", "The Airship"], correct: 0 },
+      { diff: "Medel", cat: "Popkultur", q: "Vilket år hade den första Sagan om Ringen-filmen (Härskarringen) biopremiär?", a: ["1999", "2001", "2003", "2005"], correct: 1 },
+      { diff: "Medel", cat: "Popkultur", q: "Vad heter den fiktiva metallen som Captain Americas sköld är gjord av?", a: ["Adamantium", "Vibranium", "Beskar", "Mithril"], correct: 1 },
+      { diff: "Medel", cat: "Popkultur", q: "Vilken TV-serie handlar om kemiläraren Walter White?", a: ["Better Call Saul", "Ozark", "Breaking Bad", "Narcos"], correct: 2 },
+      { diff: "Medel", cat: "Geografi", q: "Vilken är Australiens huvudstad?", a: ["Sydney", "Melbourne", "Canberra", "Perth"], correct: 2 },
+      { diff: "Medel", cat: "Geografi", q: "Vilket land har flest invånare i världen?", a: ["Kina", "Indien", "USA", "Indonesien"], correct: 1 },
+      { diff: "Medel", cat: "Geografi", q: "Genom vilken huvudstad rinner floden Themsen?", a: ["Paris", "Dublin", "London", "Amsterdam"], correct: 2 },
+      { diff: "Medel", cat: "Vetenskap", q: "Vilket grundämne har den kemiska beteckningen 'Au'?", a: ["Silver", "Guld", "Aluminium", "Argon"], correct: 1 },
+      { diff: "Medel", cat: "Vetenskap", q: "Ungefär hur snabbt färdas ljuset i vakuum?", a: ["300 000 km/h", "300 000 km/s", "30 000 km/s", "3 000 000 km/s"], correct: 1 },
+      { diff: "Medel", cat: "Vetenskap", q: "Vilken blodgrupp kallas för 'universalgivare' för röda blodkroppar?", a: ["AB+", "A-", "0-", "B+"], correct: 2 },
+      { diff: "Medel", cat: "Teknik", q: "Hur många bitar (bits) går det på en byte?", a: ["4", "8", "16", "32"], correct: 1 },
+      { diff: "Medel", cat: "Teknik", q: "Vem grundade Linux-kärnan 1991?", a: ["Linus Torvalds", "Richard Stallman", "Bill Gates", "Steve Wozniak"], correct: 0 },
+      { diff: "Medel", cat: "Teknik", q: "Vad står förkortningen 'RAM' för?", a: ["Read Access Memory", "Random Access Memory", "Rapid Application Module", "Runtime Array Memory"], correct: 1 },
+      { diff: "Medel", cat: "Sport", q: "Vilket land vann herrarnas fotbolls-VM 2022 i Qatar?", a: ["Frankrike", "Brasilien", "Argentina", "Kroatien"], correct: 2 },
+      { diff: "Medel", cat: "Sport", q: "Hur många poäng är en 'strike' värd i bowling innan bonuskast räknas in?", a: ["10", "15", "20", "30"], correct: 0 },
+      { diff: "Medel", cat: "Allmänbildning", q: "Vilket år sjönk passagerarfartyget Titanic?", a: ["1908", "1912", "1916", "1920"], correct: 1 },
+      { diff: "Medel", cat: "Allmänbildning", q: "Vilken planet i vårt solsystem har flest kända månar (över 140 st)?", a: ["Jupiter", "Saturnus", "Uranus", "Neptunus"], correct: 1 },
+      { diff: "Medel", cat: "Gaming", q: "Vad hette Mario i sitt allra första framträdande i Donkey Kong 1981?", a: ["Jumpman", "Plumber Boy", "Redman", "Super Luigi"], correct: 0 },
+      { diff: "Medel", cat: "Gaming", q: "Vilken spelkonsol är världens mest sålda genom tiderna?", a: ["Nintendo DS", "PlayStation 2", "Nintendo Switch", "PlayStation 4"], correct: 1 },
+      { diff: "Medel", cat: "Popkultur", q: "Vem regisserade filmerna Inception, Interstellar och Oppenheimer?", a: ["Steven Spielberg", "Denis Villeneuve", "Christopher Nolan", "Quentin Tarantino"], correct: 2 },
+      { diff: "Medel", cat: "Allmänbildning", q: "Vad heter den svenska motsvarigheten till Norges biografkedja ODEON Kino?", a: ["Nordisk Film", "Filmstaden", "Folkets Bio", "Bio Roy"], correct: 1 },
+      { diff: "Medel", cat: "Teknik", q: "Vilken HTTP-statuskod betyder 'Not Found' (sidan hittades inte)?", a: ["200", "301", "403", "404"], correct: 3 },
+
+      // --- SVÅR (28 frågor) ---
+      { diff: "Svår", cat: "Gaming", q: "Vilket år släpptes det första Counter-Strike som en beta-mod till Half-Life?", a: ["1997", "1999", "2001", "2003"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "Vad hette skaparen av Tetris som utvecklade spelet i Sovjetunionen 1984?", a: ["Alexey Pajitnov", "Hideo Kojima", "Shigeru Miyamoto", "Gabe Newell"], correct: 0 },
+      { diff: "Svår", cat: "Gaming", q: "Vilken Pokémon har nummer #001 i den nationella Pokédexen?", a: ["Pikachu", "Charmander", "Bulbasaur", "Mew"], correct: 2 },
+      { diff: "Svår", cat: "Gaming", q: "Vad heter demonen som fungerar som huvudantagonist i Doom (2016) och Doom Eternal?", a: ["Cyberdemon", "Spider Mastermind", "Icon of Sin", "Marauder"], correct: 2 },
+      { diff: "Svår", cat: "Gaming", q: "Vilket av följande lag vann den allra första CS:GO Major-turneringen (DreamHack Winter 2013)?", a: ["Ninjas in Pyjamas", "Fnatic", "Virtus.pro", "Team LDLC"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "Vad heter huvudpersonen i Hollow Knight officiellt i spelets lore?", a: ["Hornet", "The Knight", "The Hollow Knight", "Quirrel"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "I Elden Ring, vem är den första stora obligatoriska bossen man möter vid Stormveil Castle?", a: ["Godrick the Grafted", "Margit, the Fell Omen", "Starscourge Radahn", "Malenia"], correct: 1 },
+      { diff: "Svår", cat: "Popkultur", q: "Vad heter skådespelaren som spelar Haymitch Abernathy i originalfilmerna av The Hunger Games?", a: ["Stanley Tucci", "Woody Harrelson", "Donald Sutherland", "Lenny Kravitz"], correct: 1 },
+      { diff: "Svår", cat: "Popkultur", q: "I The Hunger Games: Sunrise on the Reaping, vilket nummer har Hungerspelen som Haymitch vinner?", a: ["25:e (Första kvartskväset)", "50:e (Andra kvartskväset)", "74:e", "75:e (Tredje kvartskväset)"], correct: 1 },
+      { diff: "Svår", cat: "Popkultur", q: "Vilket år släpptes den första Star Wars-filmen (A New Hope) på bio i USA?", a: ["1975", "1977", "1979", "1980"], correct: 1 },
+      { diff: "Svår", cat: "Geografi", q: "Vilken är världens djupaste kända punkt i haven?", a: ["Tongagraven", "Challengerdjupet i Marianergraven", "Puertoricograven", "Javagraven"], correct: 1 },
+      { diff: "Svår", cat: "Geografi", q: "Vilket land har flest öar i världen (över 267 000 stycken)?", a: ["Indonesien", "Filippinerna", "Sverige", "Norge"], correct: 2 },
+      { diff: "Svår", cat: "Geografi", q: "Vilken huvudstad ligger på högst höjd över havet i världen (ca 3 640 m ö.h.)?", a: ["Quito (Ecuador)", "La Paz (Bolivia)", "Bogotá (Colombia)", "Katmandu (Nepal)"], correct: 1 },
+      { diff: "Svår", cat: "Vetenskap", q: "Vilket grundämne har atomnummer 79 i det periodiska systemet?", a: ["Platina", "Kvicksilver", "Guld", "Bly"], correct: 2 },
+      { diff: "Svår", cat: "Vetenskap", q: "Vad kallas den teoretiska gränsen runt ett svart hål där inget ljus kan fly?", a: ["Singulariteten", "Händelsehorisonten", "Schwarzschild-kärnan", "Photon-ringen"], correct: 1 },
+      { diff: "Svår", cat: "Vetenskap", q: "Vilken partikel upptäcktes vid CERN år 2012?", a: ["Toppkvarken", "Higgsbosonen", "Gravitonen", "Neutrinon"], correct: 1 },
+      { diff: "Svår", cat: "Teknik", q: "Vilken port använder standardprotokollet HTTPS som förval?", a: ["21", "22", "80", "443"], correct: 3 },
+      { diff: "Svår", cat: "Teknik", q: "Vad hette världens första programmerare som skrev en algoritm för Charles Babbages maskin på 1840-talet?", a: ["Grace Hopper", "Ada Lovelace", "Margaret Hamilton", "Katherine Johnson"], correct: 1 },
+      { diff: "Svår", cat: "Teknik", q: "Vilket tal motsvarar det binära talet 101010 i det decimala talsystemet?", a: ["34", "42", "50", "64"], correct: 1 },
+      { diff: "Svår", cat: "Sport", q: "Vem innehar världsrekordet på 100 meter löpning för herrar på 9,58 sekunder?", a: ["Tyson Gay", "Yohan Blake", "Usain Bolt", "Asafa Powell"], correct: 2 },
+      { diff: "Svår", cat: "Allmänbildning", q: "Hur många tangenter har ett standardpiano i full storlek?", a: ["76", "82", "88", "92"], correct: 2 },
+      { diff: "Svår", cat: "Allmänbildning", q: "Vilket år föll Berlinmuren?", a: ["1987", "1989", "1991", "1993"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "Vilken är maxnivån (level cap) i originalversionen av World of Warcraft (Vanilla 2004)?", a: ["50", "60", "70", "80"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "Vad heter den legendariska koden: Upp, Upp, Ner, Ner, Vänster, Höger, Vänster, Höger, B, A?", a: ["Sega-koden", "Konami-koden", "Capcom-koden", "Atari-koden"], correct: 1 },
+      { diff: "Svår", cat: "Teknik", q: "Hur många megabyte går det exakt på 1 gibibyte (GiB)?", a: ["1000", "1024", "1048", "512"], correct: 1 },
+      { diff: "Svår", cat: "Vetenskap", q: "Vad heter det största benet i människokroppen?", a: ["Skenbenet (Tibia)", "Lårbenet (Femur)", "Överarmsbenet (Humerus)", "Bäckenbenet"], correct: 1 },
+      { diff: "Svår", cat: "Geografi", q: "Vilket är det enda landet i världen som gränsar till både Atlanten och Indiska oceanen?", a: ["Namibia", "Sydafrika", "Moçambique", "Madagaskar"], correct: 1 },
+      { diff: "Svår", cat: "Gaming", q: "Vilket år lanserades Steam av Valve?", a: ["2001", "2003", "2005", "2007"], correct: 1 }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO API LJUDMOTOR (100% Offline, Inga externa filer)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTick(urgency = 0) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        // Högre frekvens ju närmare explosionen är
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(650 + urgency * 550, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.055);
+
+        gain.gain.setValueAtTime(0.22 + urgency * 0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      playCorrect() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+          gain.gain.setValueAtTime(0.25, now + idx * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.055);
+          osc.stop(now + idx * 0.055 + 0.24);
+        });
+      }
+
+      playWrong() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.35);
+
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playExplosion() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // Vitt brus (tryckvåg)
+        const bufferSize = this.ctx.sampleRate * 1.4;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.38));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(60, now + 1.2);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.85, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Djup sub-bas smäll
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(110, now);
+        sub.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+        subGain.gain.setValueAtTime(0.9, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+        sub.connect(subGain);
+        subGain.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.95);
+      }
+
+      playVictory() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const fanfare = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.12, 0.24, 0.38, 0.55, 0.72];
+        fanfare.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + times[i]);
+          gain.gain.setValueAtTime(0.3, now + times[i]);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + times[i]);
+          osc.stop(now + times[i] + 0.48);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. SPELTILLSTÅND & KONFIGURATION
+    // =========================================================================
+    const DEFAULT_KEYBINDS = [
+      ['q', 'w', 'e', 'r'], // Spelare 1
+      ['u', 'i', 'o', 'p'], // Spelare 2
+      ['z', 'x', 'c', 'v'], // Spelare 3
+      ['n', 'm', ',', '.']  // Spelare 4
+    ];
+
+    const PLAYER_COLORS = [
+      { border: 'border-cyan-400', text: 'text-cyan-300', bg: 'bg-cyan-500/15', badge: 'bg-cyan-500 text-slate-950' },
+      { border: 'border-fuchsia-400', text: 'text-fuchsia-300', bg: 'bg-fuchsia-500/15', badge: 'bg-fuchsia-500 text-slate-950' },
+      { border: 'border-emerald-400', text: 'text-emerald-300', bg: 'bg-emerald-500/15', badge: 'bg-emerald-500 text-slate-950' },
+      { border: 'border-amber-400', text: 'text-amber-300', bg: 'bg-amber-500/15', badge: 'bg-amber-500 text-slate-950' }
+    ];
+
+    let state = {
+      controlMode: 'queue', // 'queue' | 'buzz'
+      keybinds: JSON.parse(JSON.stringify(DEFAULT_KEYBINDS)),
+      listeningForBind: null, // { playerIdx, btnIdx }
+      players: [],
+      maxLives: 3,
+      fuseMin: 15,
+      fuseMax: 30,
+      showTimer: false,
+      activePlayerIdx: 0,
+      currentQuestion: null,
+      usedQuestionIndices: new Set(),
+      bombTotalTime: 20,
+      bombRemaining: 20,
+      isRunning: false,
+      isPausedForSwap: false,
+      inputLocked: false,
+      lastFrameTime: 0,
+      tickAccumulator: 0,
+      animFrameId: null
+    };
+
+    // =========================================================================
+    // 4. INITIERING AV STARTMENY & KEYBINDS
+    // =========================================================================
+    function initSetupUI() {
+      document.getElementById('questionBankCount').textContent = `${QUESTION_BANK.length} frågor`;
+
+      const grid = document.getElementById('playerInputsGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        const col = PLAYER_COLORS[i];
+        grid.innerHTML += `
+          <div class="p-3.5 rounded-xl bg-slate-950 border ${col.border}/40">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded ${col.badge}">SPELARE ${i + 1}</span>
+              <span id="playerKeyHint-${i}" class="text-xs font-mono text-slate-400">Tangenter: 1–4</span>
+            </div>
+            <input id="playerNameInput-${i}" type="text" maxlength="18" value="Spelare ${i + 1}"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold text-base focus:outline-none focus:border-yellow-400"
+              placeholder="Namn / Nickname" />
+          </div>
+        `;
+      }
+      renderKeybindRows();
+    }
+
+    function fillSampleNames() {
+      const pool = ["Psl631", "ZywOo_SE", "KaptenKaos", "LAN_Kungen", "SnabbHjärna", "GuldFisken", "PixelNinja", "TurboTorsk", "NattUgglan", "MegaMind"];
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`playerNameInput-${i}`).value = shuffled[i];
+      }
+    }
+
+    function selectControlMode(mode) {
+      state.controlMode = mode;
+      const qBtn = document.getElementById('modeQueueBtn');
+      const bBtn = document.getElementById('modeBuzzBtn');
+      const qCheck = document.getElementById('modeQueueCheck');
+      const bCheck = document.getElementById('modeBuzzCheck');
+      const buzzPanel = document.getElementById('buzzConfigPanel');
+      const headerBadge = document.getElementById('headerModeBadge');
+
+      if (mode === 'queue') {
+        qBtn.className = "p-4 rounded-xl border-2 border-yellow-400 bg-yellow-400/10 text-left transition cursor-pointer";
+        bBtn.className = "p-4 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-slate-500 text-left transition cursor-pointer";
+        qCheck.classList.remove('hidden');
+        bCheck.classList.add('hidden');
+        buzzPanel.classList.add('hidden');
+        headerBadge.textContent = "KÖ-LÄGE (1–4)";
+        for (let i = 0; i < 4; i++) {
+          document.getElementById(`playerKeyHint-${i}`).textContent = "Tangenter: 1–4";
+        }
+      } else {
+        bBtn.className = "p-4 rounded-xl border-2 border-cyan-400 bg-cyan-400/10 text-left transition cursor-pointer";
+        qBtn.className = "p-4 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-slate-500 text-left transition cursor-pointer";
+        bCheck.classList.remove('hidden');
+        qCheck.classList.add('hidden');
+        buzzPanel.classList.remove('hidden');
+        headerBadge.textContent = "BUZZ-DOSOR / 4 ZONER";
+        updatePlayerKeyHints();
+      }
+    }
+
+    function updatePlayerKeyHints() {
+      for (let i = 0; i < 4; i++) {
+        const keys = state.keybinds[i].map(k => k.toUpperCase()).join('/');
+        document.getElementById(`playerKeyHint-${i}`).textContent = `Knappar: ${keys}`;
+      }
+    }
+
+    function renderKeybindRows() {
+      const container = document.getElementById('keybindRows');
+      container.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+      for (let p = 0; p < 4; p++) {
+        const col = PLAYER_COLORS[p];
+        let buttonsHtml = '';
+        for (let b = 0; b < 4; b++) {
+          const isListening = state.listeningForBind && state.listeningForBind.playerIdx === p && state.listeningForBind.btnIdx === b;
+          const keyLabel = isListening ? 'TRYCK...' : state.keybinds[p][b].toUpperCase();
+          buttonsHtml += `
+            <button onclick="startRebind(${p}, ${b})" class="px-2 py-1 rounded font-mono font-bold text-xs border ${isListening ? 'bg-yellow-400 text-slate-950 border-yellow-300 animate-pulse' : 'bg-slate-800 hover:bg-slate-700 text-white border-slate-600'} cursor-pointer">
+              ${labels[b]}:${keyLabel}
+            </button>
+          `;
+        }
+        container.innerHTML += `
+          <div id="bindRow-${p}" class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 transition">
+            <span class="font-bold ${col.text}">Spelare ${p + 1}</span>
+            <div class="flex items-center gap-1">${buttonsHtml}</div>
+          </div>
+        `;
+      }
+    }
+
+    function startRebind(playerIdx, btnIdx) {
+      state.listeningForBind = { playerIdx, btnIdx };
+      renderKeybindRows();
+      document.getElementById('keybindTestStatus').textContent = `Tryck på önskad knapp för Spelare ${playerIdx + 1} (Alternativ ${['A','B','C','D'][btnIdx]})...`;
+    }
+
+    function resetDefaultKeybinds() {
+      state.keybinds = JSON.parse(JSON.stringify(DEFAULT_KEYBINDS));
+      state.listeningForBind = null;
+      renderKeybindRows();
+      updatePlayerKeyHints();
+    }
+
+    // =========================================================================
+    // 5. STARTA MATCH & HANTERA FRÅGOR
+    // =========================================================================
+    function startGame() {
+      sound.init();
+
+      state.maxLives = parseInt(document.getElementById('livesSelect').value, 10);
+      const fuseParts = document.getElementById('fuseRangeSelect').value.split('-');
+      state.fuseMin = parseInt(fuseParts[0], 10);
+      state.fuseMax = parseInt(fuseParts[1], 10);
+      state.showTimer = document.getElementById('timerDisplaySelect').value === 'visible';
+
+      state.players = [];
+      for (let i = 0; i < 4; i++) {
+        const rawName = document.getElementById(`playerNameInput-${i}`).value.trim();
+        state.players.push({
+          id: i,
+          name: rawName || `Spelare ${i + 1}`,
+          lives: state.maxLives,
+          eliminated: false,
+          correctAnswers: 0,
+          wrongAnswers: 0,
+          explosionsSurvived: 0
+        });
+      }
+
+      // Slumpa startspelare
+      state.activePlayerIdx = Math.floor(Math.random() * 4);
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('winnerScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('gameScreen').classList.add('flex');
+      document.getElementById('abortBtn').classList.remove('hidden');
+
+      renderPlayersGrid();
+      igniteNewBomb(true);
+    }
+
+    function igniteNewBomb(isFirstTurn = false) {
+      // Slumpa ny total stubintid mellan fuseMin och fuseMax
+      state.bombTotalTime = state.fuseMin + Math.random() * (state.fuseMax - state.fuseMin);
+      state.bombRemaining = state.bombTotalTime;
+      state.isRunning = true;
+      state.isPausedForSwap = false;
+      state.inputLocked = false;
+      state.lastFrameTime = performance.now();
+      state.tickAccumulator = 0;
+
+      loadNextQuestion();
+      updateActivePlayerUI();
+
+      if (isFirstTurn && state.controlMode === 'queue') {
+        triggerSwapOverlay(state.players[state.activePlayerIdx].name, "FÖRSTA SPELAREN FRAM TILL TANGENTBORDET!");
+      }
+
+      if (!state.animFrameId) {
+        state.animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function loadNextQuestion() {
+      // Återställ poolen om alla frågor använts
+      if (state.usedQuestionIndices.size >= QUESTION_BANK.length) {
+        state.usedQuestionIndices.clear();
+      }
+
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * QUESTION_BANK.length);
+      } while (state.usedQuestionIndices.has(idx));
+
+      state.usedQuestionIndices.add(idx);
+      const rawQ = QUESTION_BANK[idx];
+
+      // Blanda svarsalternativen så rätt svar inte alltid hamnar på samma plats
+      const mappedOptions = rawQ.a.map((text, i) => ({ text, isCorrect: i === rawQ.correct }));
+      for (let i = mappedOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [mappedOptions[i], mappedOptions[j]] = [mappedOptions[j], mappedOptions[i]];
+      }
+
+      state.currentQuestion = {
+        diff: rawQ.diff,
+        cat: rawQ.cat,
+        q: rawQ.q,
+        options: mappedOptions
+      };
+
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = state.currentQuestion;
+      const diffBadge = document.getElementById('questionDifficultyBadge');
+      diffBadge.textContent = q.diff.toUpperCase();
+
+      if (q.diff === 'Lätt') {
+        diffBadge.className = "px-3.5 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-green-500/20 text-green-300 border border-green-500/40";
+      } else if (q.diff === 'Medel') {
+        diffBadge.className = "px-3.5 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-yellow-500/20 text-yellow-300 border border-yellow-500/40";
+      } else {
+        diffBadge.className = "px-3.5 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-500/40";
+      }
+
+      document.getElementById('questionCategoryBadge').textContent = q.cat.toUpperCase();
+      document.getElementById('questionText').textContent = q.q;
+
+      const answersGrid = document.getElementById('answersGrid');
+      answersGrid.innerHTML = '';
+      const activeKeys = state.controlMode === 'queue'
+        ? ['1', '2', '3', '4']
+        : state.keybinds[state.activePlayerIdx].map(k => k.toUpperCase());
+      const letters = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((opt, i) => {
+        answersGrid.innerHTML += `
+          <button id="ansBtn-${i}" onclick="handleAnswer(${i})"
+            class="group p-4 sm:p-5 rounded-2xl bg-slate-950 hover:bg-slate-800/90 border-2 border-slate-700 hover:border-yellow-400 text-left flex items-center gap-4 transition transform active:scale-[0.98] cursor-pointer">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-800 group-hover:bg-yellow-400 group-hover:text-slate-950 text-yellow-400 font-display font-black text-xl sm:text-2xl flex flex-col items-center justify-center shrink-0 transition">
+              <span>${letters[i]}</span>
+              <span class="text-[10px] font-mono opacity-80">[${activeKeys[i]}]</span>
+            </div>
+            <span class="font-bold text-lg sm:text-2xl text-white leading-snug">${opt.text}</span>
+          </button>
+        `;
+      });
+    }
+
+    // =========================================================================
+    // 6. SPELARPANEL & UI-UPPDATERING
+    // =========================================================================
+    function renderPlayersGrid() {
+      const grid = document.getElementById('playersGrid');
+      grid.innerHTML = '';
+
+      state.players.forEach((p, idx) => {
+        const col = PLAYER_COLORS[idx];
+        const isActive = idx === state.activePlayerIdx && !p.eliminated;
+
+        let heartsHtml = '';
+        for (let h = 0; h < state.maxLives; h++) {
+          if (h < p.lives) {
+            heartsHtml += `<span class="text-xl sm:text-2xl drop-shadow">❤️</span>`;
+          } else {
+            heartsHtml += `<span class="text-xl sm:text-2xl opacity-25 grayscale">🖤</span>`;
+          }
+        }
+
+        const keyBadge = state.controlMode === 'queue'
+          ? '1 / 2 / 3 / 4'
+          : state.keybinds[idx].map(k => k.toUpperCase()).join(' ');
+
+        grid.innerHTML += `
+          <div id="playerCard-${idx}" class="relative rounded-2xl bg-slate-900/95 border-2 ${isActive ? 'player-card-active' : 'border-slate-800'} ${p.eliminated ? 'opacity-45 grayscale' : ''} p-4 sm:p-5 transition-all duration-200">
+            
+            ${p.eliminated ? `
+              <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                <div class="eliminated-stamp px-4 py-1.5 rounded-xl bg-slate-950/90 font-display font-black text-xl sm:text-2xl uppercase tracking-widest">
+                  UTSLAGEN
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded text-xs font-black uppercase ${col.badge}">P${idx + 1}</span>
+              <span class="text-xs font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">${keyBadge}</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="font-display text-xl sm:text-2xl font-black text-white truncate">${p.name}</h3>
+              <span id="cardBombIcon-${idx}" class="${isActive ? 'inline-block animate-bomb-normal' : 'hidden'} text-2xl sm:text-3xl">💣</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <div class="flex items-center gap-1">${heartsHtml}</div>
+              <span class="text-xs font-bold text-slate-400">${p.correctAnswers} rätt</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function updateActivePlayerUI() {
+      renderPlayersGrid();
+      const activePlayer = state.players[state.activePlayerIdx];
+      document.getElementById('activePlayerBannerName').textContent = activePlayer.name;
+
+      if (state.controlMode === 'queue') {
+        document.getElementById('activePlayerControlsHint').textContent =
+          `Kö-läge: ${activePlayer.name} svarar med tangenterna 1, 2, 3 eller 4!`;
+      } else {
+        const keys = state.keybinds[state.activePlayerIdx].map(k => k.toUpperCase()).join(', ');
+        document.getElementById('activePlayerControlsHint').textContent =
+          `Buzz-läge: Endast ${activePlayer.name}s knappar (${keys}) är aktiva!`;
+      }
+    }
+
+    // =========================================================================
+    // 7. SVARSHANTERING (RÄTT = SKICKA VIDARE, FEL = BEHÅLL BOMBEN)
+    // =========================================================================
+    function handleAnswer(optionIdx) {
+      if (!state.isRunning || state.isPausedForSwap || state.inputLocked) return;
+
+      const selected = state.currentQuestion.options[optionIdx];
+      const btn = document.getElementById(`ansBtn-${optionIdx}`);
+      const arena = document.getElementById('arenaBox');
+      const currentPlayer = state.players[state.activePlayerIdx];
+
+      if (selected.isCorrect) {
+        // --- RÄTT SVAR ---
+        sound.playCorrect();
+        currentPlayer.correctAnswers++;
+
+        if (btn) {
+          btn.classList.remove('border-slate-700', 'bg-slate-950');
+          btn.classList.add('border-green-400', 'bg-green-500/25');
+        }
+        arena.classList.remove('flash-green');
+        void arena.offsetWidth;
+        arena.classList.add('flash-green');
+
+        // Hitta nästa levande spelare
+        const nextIdx = getNextAlivePlayerIndex(state.activePlayerIdx);
+        state.activePlayerIdx = nextIdx;
+        const nextPlayer = state.players[nextIdx];
+
+        document.getElementById('feedbackToast').innerHTML =
+          `<span class="text-green-400">✓ RÄTT! Bomben skickas vidare till ${nextPlayer.name}!</span>`;
+
+        if (state.controlMode === 'queue') {
+          // Pausar stubinen i 1,5 sek så nästa person hinner kliva fram till tangentbordet
+          loadNextQuestion();
+          updateActivePlayerUI();
+          triggerSwapOverlay(nextPlayer.name, "RÄTT SVAR! KLIV FRAM TILL TANGENTBORDET!");
+        } else {
+          // Buzz-dosor: Omedelbar överlämning utan paus medan stubinen fortsätter ticka!
+          state.inputLocked = true;
+          setTimeout(() => {
+            if (!state.isRunning) return;
+            state.inputLocked = false;
+            loadNextQuestion();
+            updateActivePlayerUI();
+          }, 260);
+        }
+
+      } else {
+        // --- FEL SVAR: SPELAREN BEHÅLLER BOMBEN! ---
+        sound.playWrong();
+        currentPlayer.wrongAnswers++;
+
+        if (btn) {
+          btn.classList.remove('border-slate-700', 'bg-slate-950');
+          btn.classList.add('border-red-500', 'bg-red-500/30');
+        }
+        arena.classList.remove('flash-red');
+        void arena.offsetWidth;
+        arena.classList.add('flash-red');
+
+        document.getElementById('feedbackToast').innerHTML =
+          `<span class="text-red-400">✕ FEL SVAR! ${currentPlayer.name} BEHÅLLER BOMBEN! Ny fråga...</span>`;
+
+        // Kort 0,55 sek straff-cooldown medan bomben fortsätter ticka obarmhärtigt!
+        state.inputLocked = true;
+        setTimeout(() => {
+          if (!state.isRunning) return;
+          state.inputLocked = false;
+          loadNextQuestion();
+          renderPlayersGrid();
+        }, 550);
+      }
+    }
+
+    function getNextAlivePlayerIndex(fromIdx) {
+      for (let offset = 1; offset <= 4; offset++) {
+        const candidate = (fromIdx + offset) % 4;
+        if (!state.players[candidate].eliminated) {
+          return candidate;
+        }
+      }
+      return fromIdx;
+    }
+
+    function triggerSwapOverlay(nextPlayerName, subtitleText) {
+      state.isPausedForSwap = true;
+      const overlay = document.getElementById('statusOverlay');
+      document.getElementById('overlayIcon').textContent = "💣➡️";
+      document.getElementById('overlayTitle').textContent = `TUR FÖR: ${nextPlayerName}`;
+      document.getElementById('overlayTitle').className = "font-display text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-wide text-yellow-400 mb-2";
+      document.getElementById('overlaySubtitle').textContent = subtitleText;
+      overlay.classList.remove('hidden');
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        state.isPausedForSwap = false;
+        state.lastFrameTime = performance.now();
+      }, 1500);
+    }
+
+    // =========================================================================
+    // 8. HUVUDLOOP (KONTINUERLIG STUBIN & EXPLOSION)
+    // =========================================================================
+    function gameLoop(now) {
+      if (!state.isRunning) {
+        state.animFrameId = null;
+        return;
+      }
+
+      const dt = (now - state.lastFrameTime) / 1000;
+      state.lastFrameTime = now;
+
+      if (!state.isPausedForSwap) {
+        state.bombRemaining -= dt;
+        const ratio = Math.max(0, state.bombRemaining / state.bombTotalTime);
+        const urgency = 1 - ratio; // 0 vid start -> 1 precis innan explosion
+
+        // Uppdatera visuell stubin-mätare
+        const bar = document.getElementById('fuseProgressBar');
+        bar.style.width = `${ratio * 100}%`;
+
+        const timerText = document.getElementById('timerTextDisplay');
+        if (state.showTimer) {
+          timerText.textContent = `${Math.max(0, state.bombRemaining).toFixed(1)} s`;
+        } else {
+          timerText.textContent = state.bombRemaining < 4.5 ? "🚨 KRITISKT!" : "🔥 TICKAR...";
+        }
+
+        // Öka panik-animationen när < 5 sek återstår
+        const bombWrap = document.getElementById('bombVisualWrapper');
+        const activeCard = document.getElementById(`playerCard-${state.activePlayerIdx}`);
+        if (state.bombRemaining < 5) {
+          bombWrap.classList.remove('animate-bomb-normal');
+          bombWrap.classList.add('animate-bomb-panic', 'border-red-500');
+          if (activeCard) activeCard.classList.add('player-card-danger');
+        } else {
+          bombWrap.classList.add('animate-bomb-normal');
+          bombWrap.classList.remove('animate-bomb-panic', 'border-red-500');
+        }
+
+        // Tick-ljud som accelererar mot slutet
+        const tickInterval = Math.max(0.14, 0.85 - urgency * 0.72);
+        state.tickAccumulator += dt;
+        if (state.tickAccumulator >= tickInterval) {
+          state.tickAccumulator = 0;
+          sound.playTick(urgency);
+        }
+
+        // --- BOMBEN DETONERAR! ---
+        if (state.bombRemaining <= 0) {
+          handleExplosion();
+          return;
+        }
+      }
+
+      state.animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function handleExplosion() {
+      state.isRunning = false;
+      state.animFrameId = null;
+      sound.playExplosion();
+
+      // Skärmskakning
+      const app = document.getElementById('appContainer');
+      app.classList.remove('shake-active');
+      void app.offsetWidth;
+      app.classList.add('shake-active');
+
+      const victim = state.players[state.activePlayerIdx];
+      victim.lives = Math.max(0, victim.lives - 1);
+      if (victim.lives === 0) {
+        victim.eliminated = true;
+      }
+
+      // Övriga överlevande spelare får +1 överlevd bomb i statistiken
+      state.players.forEach((p, idx) => {
+        if (!p.eliminated && idx !== state.activePlayerIdx) {
+          p.explosionsSurvived++;
+        }
+      });
+
+      renderPlayersGrid();
+
+      // Kontrollera hur många som lever
+      const alivePlayers = state.players.filter(p => !p.eliminated);
+
+      const overlay = document.getElementById('statusOverlay');
+      document.getElementById('overlayIcon').textContent = "💥";
+      document.getElementById('overlayTitle').textContent = `KABOOM! ${victim.name} SPRÄNGDES!`;
+      document.getElementById('overlayTitle').className = "font-display text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-wide text-red-500 mb-2";
+
+      if (victim.eliminated) {
+        document.getElementById('overlaySubtitle').textContent =
+          `${victim.name} har 0 liv kvar och är UTSLAGEN ur turneringen!`;
+      } else {
+        document.getElementById('overlaySubtitle').textContent =
+          `${victim.name} tappar 1 liv (${victim.lives} liv kvar). Ny bomb tänds strax!`;
+      }
+
+      overlay.classList.remove('hidden');
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        if (alivePlayers.length <= 1) {
+          showWinnerScreen(alivePlayers[0] || victim);
+        } else {
+          // Skicka vidare till nästa levande spelare inför den nya bomben
+          state.activePlayerIdx = getNextAlivePlayerIndex(state.activePlayerIdx);
+          igniteNewBomb(false);
+        }
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 9. VINNARSKÄRM & OMSTART
+    // =========================================================================
+    function showWinnerScreen(winner) {
+      sound.playVictory();
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('flex');
+      document.getElementById('abortBtn').classList.add('hidden');
+      document.getElementById('winnerScreen').classList.remove('hidden');
+
+      document.getElementById('winnerNameDisplay').textContent = winner.name;
+
+      const statsGrid = document.getElementById('finalStatsGrid');
+      statsGrid.innerHTML = '';
+
+      state.players.forEach((p, idx) => {
+        const isWinner = p.id === winner.id;
+        statsGrid.innerHTML += `
+          <div class="p-4 rounded-2xl bg-slate-950 border-2 ${isWinner ? 'border-yellow-400 shadow-lg shadow-yellow-500/15' : 'border-slate-800 opacity-75'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-black uppercase ${isWinner ? 'text-yellow-400' : 'text-slate-500'}">
+                ${isWinner ? '👑 VINNARE' : '💀 UTSLAGEN'}
+              </span>
+              <span class="text-xs text-slate-400">Spelare ${idx + 1}</span>
+            </div>
+            <div class="font-display text-xl font-black text-white truncate mb-2">${p.name}</div>
+            <div class="text-xs text-slate-300 space-y-1">
+              <div>✅ Rätta svar: <strong>${p.correctAnswers}</strong></div>
+              <div>❌ Felaktiga svar: <strong>${p.wrongAnswers}</strong></div>
+              <div>🛡️ Överlevda bomber: <strong>${p.explosionsSurvived}</strong></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function rematchSamePlayers() {
+      startGame();
+    }
+
+    function confirmReturnToMenu() {
+      state.isRunning = false;
+      if (state.animFrameId) {
+        cancelAnimationFrame(state.animFrameId);
+        state.animFrameId = null;
+      }
+      returnToMenu();
+    }
+
+    function returnToMenu() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('flex');
+      document.getElementById('winnerScreen').classList.add('hidden');
+      document.getElementById('abortBtn').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    }
+
+    function resetUsedQuestions() {
+      state.usedQuestionIndices.clear();
+      const btn = event.target;
+      btn.textContent = "✓ Frågepoolen är återställd!";
+      setTimeout(() => { btn.textContent = "Återställ spelade frågor"; }, 2000);
+    }
+
+    // =========================================================================
+    // 10. TANGENTBORDSLYSSNARE (KÖ-LÄGE, BUZZ-DOSOR & KEYBIND-TEST)
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+
+      // 1. Om vi håller på att binda om en knapp i Buzz-inställningarna
+      if (state.listeningForBind) {
+        e.preventDefault();
+        const { playerIdx, btnIdx } = state.listeningForBind;
+        state.keybinds[playerIdx][btnIdx] = key;
+        state.listeningForBind = null;
+        renderKeybindRows();
+        updatePlayerKeyHints();
+        document.getElementById('keybindTestStatus').textContent =
+          `✓ Bundet! Spelare ${playerIdx + 1} knapp ${['A','B','C','D'][btnIdx]} är nu [${key.toUpperCase()}].`;
+        return;
+      }
+
+      // 2. Testläge i startmenyn när Buzz-dosor är öppet
+      if (!state.isRunning && state.controlMode === 'buzz' && !document.getElementById('setupScreen').classList.contains('hidden')) {
+        for (let p = 0; p < 4; p++) {
+          const btnIndex = state.keybinds[p].indexOf(key);
+          if (btnIndex !== -1) {
+            const row = document.getElementById(`bindRow-${p}`);
+            if (row) {
+              row.classList.add('border-yellow-400', 'bg-yellow-400/20');
+              setTimeout(() => row.classList.remove('border-yellow-400', 'bg-yellow-400/20'), 300);
+            }
+            document.getElementById('keybindTestStatus').innerHTML =
+              `<span class="text-yellow-300 font-bold">Signal mottagen: Spelare ${p + 1} – Alternativ ${['A','B','C','D'][btnIndex]} (${key.toUpperCase()})</span>`;
+          }
+        }
+        return;
+      }
+
+      // 3. Under aktivt spel
+      if (state.isRunning && !state.isPausedForSwap && !state.inputLocked) {
+        if (state.controlMode === 'queue') {
+          if (['1', '2', '3', '4'].includes(key)) {
+            e.preventDefault();
+            handleAnswer(parseInt(key, 10) - 1);
+          }
+        } else if (state.controlMode === 'buzz') {
+          // Endast den spelare som just nu håller bomben kan svara med sina 4 knappar!
+          const activeKeys = state.keybinds[state.activePlayerIdx];
+          const idx = activeKeys.indexOf(key);
+          if (idx !== -1) {
+            e.preventDefault();
+            handleAnswer(idx);
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 11. MODAL & LJUD-KONTROLLER
+    // =========================================================================
+    function openRulesModal() {
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+
+    function closeRulesModal() {
+      document.getElementById('rulesModal').classList.add('hidden');
+    }
+
+    function toggleMute() {
+      sound.muted = !sound.muted;
+      document.getElementById('muteIcon').textContent = sound.muted ? '🔇' : '🔊';
+      document.getElementById('muteLabel').textContent = sound.muted ? 'Ljud AV' : 'Ljud PÅ';
+    }
+
+    // Starta UI vid sidladdning
+    window.onload = function () {
+      initSetupUI();
+    };
+  </script>
+</body>
+</html>

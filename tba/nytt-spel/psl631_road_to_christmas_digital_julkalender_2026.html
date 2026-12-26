@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Psl631 Road to Christmas – Digital Julkalender 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pine-dark: #071e16;
+      --pine-mid: #0f3d2e;
+      --crimson: #b91c1c;
+      --crimson-bright: #ef4444;
+      --gold: #f59e0b;
+      --gold-light: #fde047;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #134e3a 0%, #082319 55%, #04120d 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .festive-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Snöfall i bakgrunden */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Luck-design */
+    .door-card {
+      perspective: 1000px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .door-card:hover:not(.door-locked) {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 14px 28px -6px rgba(245, 158, 11, 0.35);
+    }
+
+    .door-locked {
+      opacity: 0.65;
+      filter: grayscale(0.4);
+      cursor: not-allowed;
+    }
+
+    .door-completed {
+      background: linear-gradient(135deg, #14532d 0%, #166534 50%, #052e16 100%);
+      border-color: #facc15 !important;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
+    }
+
+    .door-boss {
+      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #450a0a 100%);
+      border-color: #fbbf24 !important;
+      animation: bossPulse 2.4s infinite ease-in-out;
+    }
+
+    @keyframes bossPulse {
+      0%, 100% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.85); }
+    }
+
+    /* Ljuslågor för adventsljusstake */
+    .flame {
+      animation: flicker 0.6s infinite alternate ease-in-out;
+      transform-origin: bottom center;
+    }
+
+    @keyframes flicker {
+      0% { transform: scale(1) rotate(-2deg); opacity: 0.92; }
+      100% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+    }
+
+    /* Kortvändning i Memory */
+    .memory-tile {
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .memory-tile:active {
+      transform: scale(0.95);
+    }
+
+    /* Anpassad scrollbar i modal */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #061a13;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #15803d;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-amber-400 selection:text-emerald-950">
+
+  <!-- Snöfall -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Huvudinnehåll -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Topp-header -->
+    <header class="bg-emerald-950/80 backdrop-blur-md border-2 border-amber-400/50 rounded-3xl p-5 sm:p-7 shadow-2xl mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-700/80 border border-amber-300/40 text-amber-200 text-xs font-bold uppercase tracking-wider mb-2">
+            <span>🎄</span>
+            <span>Officiell Dator-Start Julkalender 2026</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-red-400 drop-shadow">
+            Psl631 Road to Christmas
+          </h1>
+          <p class="text-emerald-200/90 text-sm sm:text-base mt-1">
+            Öppna dagens lucka, klara julutmaningen och rulla sedan tärningen för den fysiska EventLAN-potten!
+          </p>
+        </div>
+
+        <!-- Statistik & Kontroller -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="bg-emerald-900/90 border border-amber-400/40 rounded-2xl px-4 py-2.5 text-center min-w-[105px]">
+            <div class="text-xs text-emerald-300 uppercase font-semibold">Avklarade</div>
+            <div class="text-2xl font-bold text-amber-300 festive-font"><span id="completed-count">0</span> / 24</div>
+          </div>
+
+          <div class="bg-emerald-900/90 border border-amber-400/40 rounded-2xl px-4 py-2.5 text-center min-w-[115px]">
+            <div class="text-xs text-emerald-300 uppercase font-semibold">Julpoäng</div>
+            <div class="text-2xl font-bold text-yellow-300 festive-font" id="total-score">0 ⭐</div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <button id="toggle-testmode" onclick="toggleTestMode()" class="px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 bg-amber-500/20 border-amber-400 text-amber-200 hover:bg-amber-500/30">
+              <span>🔓</span>
+              <span id="testmode-label">Testläge: PÅ (Alla luckor öppna)</span>
+            </button>
+            <div class="flex gap-2">
+              <button id="toggle-sound" onclick="toggleSound()" class="flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-100 transition">
+                🔊 Ljud: PÅ
+              </button>
+              <button onclick="openDiceHelper()" class="flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-700/80 hover:bg-red-600 border border-red-400/40 text-white transition">
+                🎲 LAN-Tärning
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statusrad -->
+      <div class="mt-4 pt-4 border-t border-emerald-800/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-emerald-200">
+        <div id="date-status-text">📅 Läge: Testläge aktivt – klicka på valfri lucka (1–24) för att testa minispelen!</div>
+        <button onclick="confirmResetProgress()" class="text-emerald-400 hover:text-red-300 underline transition">
+          Nollställ kalenderframsteg
+        </button>
+      </div>
+    </header>
+
+    <!-- 24 Luckor Grid -->
+    <main>
+      <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
+        <!-- Genereras via JavaScript -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-10 text-center text-xs text-emerald-300/70 pb-6">
+      <p>Psl631 Road to Christmas 2026 • Byggd för morgonrutinen före EventLAN på Elmia 🎄🎮🚂</p>
+    </footer>
+  </div>
+
+  <!-- Spel-Modal -->
+  <div id="game-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
+    <div class="bg-gradient-to-b from-emerald-950 to-[#061811] border-2 border-amber-400 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-5 sm:p-7 relative">
+      
+      <!-- Stäng-knapp -->
+      <button onclick="closeGameModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-red-800/80 hover:bg-red-700 border border-red-400/50 text-white font-bold flex items-center justify-center transition">
+        ✕
+      </button>
+
+      <!-- Luckrubrik -->
+      <div class="pr-10 mb-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-1">
+          <span id="modal-badge">LUCKA 1</span>
+          <span>•</span>
+          <span id="modal-category">MINISPEL</span>
+        </div>
+        <h2 id="modal-title" class="text-2xl sm:text-3xl font-bold text-white">Hitta INTE Grinchen!</h2>
+        <p id="modal-desc" class="text-emerald-200 text-sm mt-1">Öppna julklappar för poäng – men akta dig för Grinchen!</p>
+      </div>
+
+      <!-- Själva spelarean -->
+      <div id="game-stage" class="bg-emerald-900/40 border border-emerald-700/60 rounded-2xl p-4 sm:p-5 min-h-[280px] flex flex-col items-center justify-center">
+        <!-- Renderas dynamiskt beroende på minispel -->
+      </div>
+
+      <!-- Vinstbanner / Belöningsruta -->
+      <div id="victory-banner" class="hidden mt-4 bg-gradient-to-r from-amber-500/20 via-yellow-500/25 to-amber-500/20 border-2 border-amber-400 rounded-2xl p-4 text-center">
+        <div class="text-3xl mb-1">🎉🎄⭐</div>
+        <h3 class="text-xl font-bold text-amber-300" id="victory-title">Luckan avklarad!</h3>
+        <p class="text-sm text-emerald-100 mt-1" id="victory-msg">Du klarade dagens julutmaning!</p>
+        <div class="mt-3 flex flex-wrap justify-center gap-3">
+          <button onclick="closeGameModal()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+            Tillbaka till kalendern
+          </button>
+          <button onclick="openDiceHelper()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow-lg transition">
+            🎲 Slå tärning för fysisk lott!
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tärnings- & EventLAN-hjälpare Modal -->
+  <div id="dice-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-emerald-950 border-2 border-amber-400 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative">
+      <button onclick="closeDiceModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold">✕</button>
+      <div class="text-4xl mb-2">🎲🎟️</div>
+      <h3 class="text-2xl font-bold text-amber-300">EventLAN Lott-Tärning</h3>
+      <p class="text-xs sm:text-sm text-emerald-200 mt-1">
+        Har dagens fysiska lucka en tärningslapp? Slå tärningen!<br>
+        <strong class="text-amber-300">1 eller 2</strong> = Spara till EventLAN på Elmia!<br>
+        <strong class="text-emerald-300">3 till 6</strong> = Skrapa direkt (30 kr vinst = ny LAN-lott)!
+      </p>
+
+      <div class="my-6 flex flex-col items-center">
+        <div id="dice-display" class="w-24 h-24 rounded-2xl bg-white text-emerald-950 flex items-center justify-center text-5xl font-extrabold shadow-xl border-4 border-amber-400 select-none">
+          🎲
+        </div>
+        <div id="dice-result-text" class="mt-3 font-bold text-base text-amber-200 min-h-[24px]">
+          Klicka på knappen för att slå!
+        </div>
+      </div>
+
+      <button onclick="rollLanDice()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-bold text-base shadow-lg transition">
+        🎲 Kasta tärningen!
+      </button>
+    </div>
+  </div>
+
+  <!-- Bekräftelse-Modal för nollställning (ersätter window.confirm) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-emerald-950 border-2 border-red-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="text-xl font-bold text-white">Nollställ alla framsteg?</h3>
+      <p class="text-sm text-emerald-200 mt-2">Detta rensar alla avklarade luckor och julpoäng i webbläsaren.</p>
+      <div class="mt-5 flex gap-3 justify-center">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm">Avbryt</button>
+        <button onclick="executeResetProgress()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm">Ja, nollställ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. TILLSTÅND & LAGRING (localStorage)
+       ========================================================================== */
+    const STORAGE_KEY = 'psl631_road_to_christmas_2026_v1';
+
+    let appState = {
+      completedDoors: [], // Array med lucknummer [1, 2, ...]
+      score: 0,
+      testMode: true,     // Standard PÅ nu i november så du kan testa alla 24 spel direkt!
+      soundOn: true
+    };
+
+    // Aktiva intervall/animationer i pågående minispel som måste städas vid stängning
+    let activeCleanup = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Kunde inte läsa localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Kunde inte spara till localStorage:', e);
+      }
+    }
+
+    /* ==========================================================================
+       2. LJUDSYNTHESIZER (Web Audio API – inga externa ljudfiler behövs)
+       ========================================================================== */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.15, type = 'sine', volume = 0.15, delay = 0) {
+      if (!appState.soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+
+      gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    }
+
+    function playSfx(kind) {
+      if (!appState.soundOn) return;
+      switch (kind) {
+        case 'click':
+          playTone(520, 0.08, 'triangle', 0.12);
+          break;
+        case 'good':
+          playTone(587.33, 0.12, 'sine', 0.15, 0);
+          playTone(880, 0.18, 'sine', 0.15, 0.08);
+          break;
+        case 'bad':
+          playTone(190, 0.22, 'sawtooth', 0.16, 0);
+          playTone(140, 0.28, 'sawtooth', 0.16, 0.12);
+          break;
+        case 'shoot':
+          playTone(760, 0.07, 'square', 0.08);
+          break;
+        case 'win':
+          // Kort jul-fanfar
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((n, i) => playTone(n, 0.22, 'triangle', 0.18, i * 0.11));
+          break;
+      }
+    }
+
+    /* ==========================================================================
+       3. KONFIGURATION AV ALLA 24 LUCKOR
+       ========================================================================== */
+    const DOORS_CONFIG = [
+      { day: 1,  icon: '🎁', type: 'grinch',  title: 'Hitta INTE Grinchen! (Nivå 1)', desc: 'Öppna julklapparna och samla minst 3 stjärnor/polkagrisar utan att väcka Grinchen!' },
+      { day: 2,  icon: '🃏', type: 'memory',  title: 'Paket-Memory: LAN-Edition', desc: 'Para ihop alla 6 jul- och gamingpar på så få drag som möjligt!' },
+      { day: 3,  icon: '🕯️', type: 'candles', title: 'Första Advent: Tänd ljusstaken!', desc: 'Klicka på ljusen för att tända ALLA 5 ljusen samtidigt (varje klick påverkar grannljusen!).' },
+      { day: 4,  icon: '🛷', type: 'catch',   title: 'Fånga Julklapparna!', desc: 'Styr släden och fånga 10 julklappar & Trisslotter – undvik kolbitarna!' },
+      { day: 5,  icon: '⛄', type: 'whack',   title: 'Snöbollskastning!', desc: 'Träffa 8 busiga Grinchar & snögubbar innan tiden tar slut – akta renarna!' },
+      { day: 6,  icon: '🔔', type: 'simon',   title: 'Julmelodin (Simon Says)', desc: 'Kom ihåg och upprepa ljusslingans blinkande mönster i 4 rundor!' },
+      { day: 7,  icon: '😈', type: 'grinch',  title: 'Hitta INTE Grinchen! (Dubbeltrubbel)', desc: 'Nu gömmer sig TVÅ Grinchar bland paketen! Hitta 4 skatter för att klara luckan.' },
+      { day: 8,  icon: '🎮', type: 'memory',  title: 'Paket-Memory: Rese-Special', desc: 'Matcha tågen, flygplanen och julklapparna i ett 4x4-rutnät!' },
+      { day: 9,  icon: '🕯️', type: 'candles', title: 'Andra Advent: Ljuskaos!', desc: 'Tänd samtliga 5 ljus i adventsljusstaken för att lysa upp vintermörkret.' },
+      { day: 10, icon: '🚂', type: 'catch',   title: 'SJ-Tågets Julklappsjakt!', desc: 'Fånga 12 paket och pannkakor i farten – se upp för försenings-kolbitar!' },
+      { day: 11, icon: '❄️', type: 'whack',   title: 'Snöbollskrig i Hallen!', desc: 'Pricka 10 busiga figurer så snabbt du kan!' },
+      { day: 12, icon: '🎶', type: 'simon',   title: 'Bjällerklang-sekvensen', desc: 'Följ julkulornas blinkande sekvens i 5 rundor!' },
+      { day: 13, icon: '👑', type: 'grinch',  title: 'Lucia-utmaningen: Hitta INTE Grinchen!', desc: 'Hitta 5 skatter bland 16 paket utan att trampa på någon av de 3 Grincharna!' },
+      { day: 14, icon: '🧩', type: 'memory',  title: 'Paket-Memory: Super Mario Jul', desc: 'Hitta alla 8 matchande julpar!' },
+      { day: 15, icon: '🕯️', type: 'candles', title: 'Tredje Advent: Ljusmästaren', desc: 'Få alla 6 ljus i den stora adventsljusstaken att brinna samtidigt!' },
+      { day: 16, icon: '🎟️', type: 'catch',   title: 'Triss-regnet!', desc: 'Fånga 14 gyllene lotter och paket innan släden blir full av kol!' },
+      { day: 17, icon: '🎯', type: 'whack',   title: 'Prickskytte på Nordpolen', desc: 'Träffa 12 måltavlor på 25 sekunder utan att träffa tomtenissarna!' },
+      { day: 18, icon: '✨', type: 'simon',   title: 'Julgranens Ljusshow', desc: 'Klara 5 allt snabbare sekvenser i julgranen!' },
+      { day: 19, icon: '🧨', type: 'grinch',  title: 'Hitta INTE Grinchen! (Hardcore)', desc: '16 paket, 3 Grinchar – vågar du plocka 6 julklappar?' },
+      { day: 20, icon: '🏆', type: 'memory',  title: 'Paket-Memory: Snabbmatchen', desc: 'Klara alla 8 par på max 24 drag!' },
+      { day: 21, icon: '🕯️', type: 'candles', title: 'Fjärde Advent: Stora Ljusprovet', desc: 'Tänd alla 7 ljus i adventsljusstaken inför julafton!' },
+      { day: 22, icon: '🚀', type: 'catch',   title: 'Turbo-Släden mot Elmia!', desc: 'Fånga 15 julklappar i hög hastighet!' },
+      { day: 23, icon: '🔥', type: 'whack',   title: 'Uppesittarkvällens Snöbollsrace', desc: 'Träffa 14 busiga Grinchar innan julafton börjar!' },
+      { day: 24, icon: '🎅', type: 'boss',    title: 'FINAL BOSS: Skydda Tomten!', desc: 'Julafton är här! Besegra Mega-Grinchen och försvara Tomtens släde från snömonster och kolbomber!' }
+    ];
+
+    /* ==========================================================================
+       4. KALENDERVY & KONTROLLER
+       ========================================================================== */
+    function isDoorUnlocked(day) {
+      if (appState.testMode) return true;
+      const now = new Date();
+      // I december 2026 (eller senare) låses luckor upp efter dagens datum
+      if (now.getFullYear() > 2026) return true;
+      if (now.getFullYear() === 2026 && now.getMonth() === 11) {
+        return day <= now.getDate();
+      }
+      return false;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      DOORS_CONFIG.forEach(door => {
+        const unlocked = isDoorUnlocked(door.day);
+        const completed = appState.completedDoors.includes(door.day);
+        const isBoss = door.day === 24;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = [
+          'door-card relative rounded-2xl p-4 border-2 text-left flex flex-col justify-between min-h-[138px] shadow-lg focus:outline-none',
+          isBoss ? 'door-boss col-span-2 sm:col-span-1' : 'bg-gradient-to-br from-red-900/90 via-red-800/85 to-emerald-950/95 border-amber-400/50',
+          completed ? 'door-completed' : '',
+          !unlocked ? 'door-locked' : 'cursor-pointer'
+        ].join(' ');
+
+        btn.onclick = () => {
+          if (!unlocked) {
+            playSfx('bad');
+            showToast(`Lucka ${door.day} öppnas den ${door.day} december! (Slå på Testläge uppe till höger för att tjuvkika)`);
+            return;
+          }
+          playSfx('click');
+          openDoorGame(door);
+        };
+
+        btn.innerHTML = `
+          <div class="flex items-start justify-between w-full">
+            <span class="text-2xl sm:text-3xl font-extrabold festive-font ${isBoss ? 'text-yellow-300' : 'text-amber-200'}">
+              ${door.day}
+            </span>
+            <span class="text-xl">
+              ${completed ? '✅' : (!unlocked ? '🔒' : door.icon)}
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="text-[11px] uppercase tracking-wider font-bold ${isBoss ? 'text-yellow-300' : 'text-amber-300/90'}">
+              ${isBoss ? 'FINAL BOSS' : (completed ? 'AVKLARAD' : (unlocked ? 'SPELA NU' : `${door.day} DEC`))}
+            </div>
+            <div class="text-xs sm:text-sm font-semibold text-white line-clamp-2 mt-0.5">
+              ${door.title.replace(/\s*\(.*?\)/, '')}
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(btn);
+      });
+
+      // Uppdatera räknare
+      document.getElementById('completed-count').textContent = appState.completedDoors.length;
+      document.getElementById('total-score').textContent = `${appState.score} ⭐`;
+
+      const testLabel = document.getElementById('testmode-label');
+      const statusText = document.getElementById('date-status-text');
+      if (appState.testMode) {
+        testLabel.textContent = 'Testläge: PÅ (Alla 24 öppna)';
+        statusText.textContent = '📅 Läge: Testläge aktivt – klicka på valfri lucka (1–24) för att testa minispelen!';
+      } else {
+        testLabel.textContent = 'Testläge: AV (Riktigt datum)';
+        statusText.textContent = '📅 Läge: Riktigt datum – luckor låses upp dag för dag från 1 till 24 december 2026.';
+      }
+
+      document.getElementById('toggle-sound').textContent = appState.soundOn ? '🔊 Ljud: PÅ' : '🔇 Ljud: AV';
+    }
+
+    function toggleTestMode() {
+      appState.testMode = !appState.testMode;
+      saveState();
+      playSfx('click');
+      renderCalendar();
+    }
+
+    function toggleSound() {
+      appState.soundOn = !appState.soundOn;
+      saveState();
+      if (appState.soundOn) playSfx('good');
+      renderCalendar();
+    }
+
+    function showToast(msg) {
+      let toast = document.getElementById('toast-box');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast-box';
+        toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-950 border-2 border-amber-400 text-amber-100 px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold text-center max-w-md transition-opacity duration-300';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 3200);
+    }
+
+    /* ==========================================================================
+       5. MODALHANTERING & VINSTREGISTRERING
+       ========================================================================== */
+    function openDoorGame(door) {
+      cleanupActiveGame();
+
+      document.getElementById('modal-badge').textContent = `LUCKA ${door.day}`;
+      document.getElementById('modal-category').textContent = door.day === 24 ? 'JULAFTON FINAL' : 'DAGENS UTMANING';
+      document.getElementById('modal-title').textContent = door.title;
+      document.getElementById('modal-desc').textContent = door.desc;
+
+      const victoryBanner = document.getElementById('victory-banner');
+      victoryBanner.classList.add('hidden');
+
+      const modal = document.getElementById('game-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const stage = document.getElementById('game-stage');
+      stage.innerHTML = '';
+
+      // Starta rätt minispel
+      switch (door.type) {
+        case 'grinch':
+          initGrinchGame(stage, door);
+          break;
+        case 'memory':
+          initMemoryGame(stage, door);
+          break;
+        case 'candles':
+          initCandlesGame(stage, door);
+          break;
+        case 'catch':
+          initCatchGame(stage, door);
+          break;
+        case 'whack':
+          initWhackGame(stage, door);
+          break;
+        case 'simon':
+          initSimonGame(stage, door);
+          break;
+        case 'boss':
+          initBossGame(stage, door);
+          break;
+      }
+    }
+
+    function cleanupActiveGame() {
+      if (typeof activeCleanup === 'function') {
+        activeCleanup();
+        activeCleanup = null;
+      }
+    }
+
+    function closeGameModal() {
+      cleanupActiveGame();
+      const modal = document.getElementById('game-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renderCalendar();
+    }
+
+    function completeDoor(door, earnedPoints = 100, customMessage = null) {
+      playSfx('win');
+      const alreadyDone = appState.completedDoors.includes(door.day);
+      if (!alreadyDone) {
+        appState.completedDoors.push(door.day);
+        appState.score += earnedPoints;
+      } else {
+        appState.score += Math.round(earnedPoints / 4);
+      }
+      saveState();
+
+      const banner = document.getElementById('victory-banner');
+      document.getElementById('victory-title').textContent = door.day === 24
+        ? '🎅 TOMTEN ÄR RÄDDAD! GOD JUL PSL631!'
+        : `Lucka ${door.day} avklarad! (+${alreadyDone ? Math.round(earnedPoints / 4) : earnedPoints} ⭐)`;
+      document.getElementById('victory-msg').textContent = customMessage ||
+        'Snyggt jobbat! Nu är du redo att öppna dagens fysiska lucka och slå tärningen inför EventLAN!';
+      banner.classList.remove('hidden');
+    }
+
+    /* ==========================================================================
+       6. MINISPEL 1: "HITTA INTE GRINCHEN!" (Minesweeper / Push-your-luck)
+       ========================================================================== */
+    function initGrinchGame(stage, door) {
+      const totalBoxes = door.day === 1 ? 12 : 16;
+      const grinchCount = door.day === 1 ? 1 : (door.day === 7 ? 2 : 3);
+      const targetSafe = door.day === 1 ? 3 : (door.day === 7 ? 4 : (door.day === 13 ? 5 : 6));
+
+      let board = [];
+      let safeFound = 0;
+      let gameOver = false;
+
+      function setupBoard() {
+        safeFound = 0;
+        gameOver = false;
+        document.getElementById('victory-banner').classList.add('hidden');
+
+        // Skapa array med 'grinch' och skatter
+        const treasures = ['🍬', '⭐', '🎮', '🚂', '🎟️', '🍪', '🎄'];
+        board = Array.from({ length: totalBoxes }, (_, i) => ({
+          id: i,
+          isGrinch: i < grinchCount,
+          icon: i < grinchCount ? '🤢' : treasures[i % treasures.length],
+          revealed: false
+        }));
+
+        // Blanda (Fisher-Yates)
+        for (let i = board.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [board[i], board[j]] = [board[j], board[i]];
+        }
+        renderBoard();
+      }
+
+      function renderBoard() {
+        const cols = totalBoxes === 12 ? 'grid-cols-4' : 'grid-cols-4';
+        stage.innerHTML = `
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4 text-sm">
+            <div class="font-bold text-amber-300">Hittade skatter: ${safeFound} / ${targetSafe}</div>
+            <div class="text-emerald-200">Gömställen: ${totalBoxes} st (${grinchCount} Grinch${grinchCount > 1 ? 'ar' : ''})</div>
+          </div>
+          <div class="grid ${cols} gap-3 w-full max-w-md">
+            ${board.map((cell, idx) => `
+              <button
+                onclick="window._pickGrinchBox(${idx})"
+                ${cell.revealed || gameOver ? 'disabled' : ''}
+                class="aspect-square rounded-2xl text-3xl sm:text-4xl flex items-center justify-center font-bold border-2 transition transform ${
+                  cell.revealed
+                    ? (cell.isGrinch ? 'bg-red-800 border-red-400 scale-95' : 'bg-emerald-700/80 border-amber-300')
+                    : 'bg-gradient-to-br from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 border-amber-300/70 hover:scale-105 cursor-pointer shadow-md'
+                }"
+              >
+                ${cell.revealed ? cell.icon : '🎁'}
+              </button>
+            `).join('')}
+          </div>
+          <div id="grinch-status" class="mt-4 text-sm font-semibold text-center text-emerald-100">
+            Välj ett paket – men akta dig för Grinchen!
+          </div>
+        `;
+      }
+
+      window._pickGrinchBox = (idx) => {
+        if (gameOver || board[idx].revealed) return;
+        board[idx].revealed = true;
+
+        if (board[idx].isGrinch) {
+          gameOver = true;
+          playSfx('bad');
+          // Visa alla Grinchar
+          board.forEach(b => { if (b.isGrinch) b.revealed = true; });
+          renderBoard();
+          document.getElementById('grinch-status').innerHTML = `
+            <span class="text-red-400 font-bold">ÅH NEJ! Du hittade Grinchen!</span>
+            <button onclick="window._retryGrinch()" class="ml-3 px-3 py-1 rounded-lg bg-amber-500 text-emerald-950 font-bold text-xs hover:bg-amber-400">
+              Försök igen
+            </button>
+          `;
+        } else {
+          safeFound++;
+          playSfx('good');
+          if (safeFound >= targetSafe) {
+            gameOver = true;
+            board.forEach(b => b.revealed = true);
+            renderBoard();
+            document.getElementById('grinch-status').innerHTML = `<span class="text-amber-300 font-bold">🎉 Full pott! Du undvek Grinchen helt!</span>`;
+            completeDoor(door, 100 + door.day * 5);
+          } else {
+            renderBoard();
+          }
+        }
+      };
+
+      window._retryGrinch = setupBoard;
+      setupBoard();
+    }
+
+    /* ==========================================================================
+       7. MINISPEL 2: "PAKET-MEMORY"
+       ========================================================================== */
+    function initMemoryGame(stage, door) {
+      const pairCount = door.day === 2 ? 6 : 8;
+      const pool = ['🎄', '🎅', '🎮', '🚂', '🎁', '⭐', '🍪', '⛄', '🎟️', '🔔'];
+      const chosen = pool.slice(0, pairCount);
+      let cards = [...chosen, ...chosen]
+        .sort(() => Math.random() - 0.5)
+        .map((icon, idx) => ({ id: idx, icon, flipped: false, matched: false }));
+
+      let flippedIndices = [];
+      let moves = 0;
+      let lockBoard = false;
+
+      function render() {
+        const matchedPairs = cards.filter(c => c.matched).length / 2;
+        stage.innerHTML = `
+          <div class="w-full flex items-center justify-between text-sm mb-4">
+            <span class="font-bold text-amber-300">Par hittade: ${matchedPairs} / ${pairCount}</span>
+            <span class="text-emerald-200">Antal drag: <strong>${moves}</strong></span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-md">
+            ${cards.map((card, i) => {
+              const show = card.flipped || card.matched;
+              return `
+                <button
+                  onclick="window._flipMemoryCard(${i})"
+                  class="memory-tile aspect-square rounded-2xl text-3xl sm:text-4xl flex items-center justify-center border-2 font-bold shadow ${
+                    card.matched
+                      ? 'bg-emerald-700/80 border-amber-400 text-white'
+                      : show
+                        ? 'bg-amber-100 border-amber-400 text-emerald-950'
+                        : 'bg-gradient-to-br from-red-700 to-emerald-900 border-amber-300/60 hover:border-amber-300 cursor-pointer'
+                  }"
+                >
+                  ${show ? card.icon : '🎁'}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      window._flipMemoryCard = (idx) => {
+        if (lockBoard || cards[idx].flipped || cards[idx].matched) return;
+        playSfx('click');
+        cards[idx].flipped = true;
+        flippedIndices.push(idx);
+        render();
+
+        if (flippedIndices.length === 2) {
+          moves++;
+          lockBoard = true;
+          const [a, b] = flippedIndices;
+
+          if (cards[a].icon === cards[b].icon) {
+            cards[a].matched = true;
+            cards[b].matched = true;
+            flippedIndices = [];
+            lockBoard = false;
+            playSfx('good');
+            render();
+
+            if (cards.every(c => c.matched)) {
+              const bonus = Math.max(50, 180 - moves * 4);
+              completeDoor(door, bonus, `Alla paket matchade på ${moves} drag!`);
+            }
+          } else {
+            setTimeout(() => {
+              cards[a].flipped = false;
+              cards[b].flipped = false;
+              flippedIndices = [];
+              lockBoard = false;
+              render();
+            }, 650);
+          }
+        }
+      };
+
+      render();
+    }
+
+    /* ==========================================================================
+       8. MINISPEL 3: "TÄND ALLA LJUS I ADVENTS-LJUSSTAKEN" (Lights Out-pussel)
+       ========================================================================== */
+    function initCandlesGame(stage, door) {
+      const count = door.day <= 9 ? 5 : (door.day === 15 ? 6 : 7);
+      // Startläge där inte alla är tända, men garanterat lösbart via omvända klick
+      let lit = Array(count).fill(true);
+      let clicks = 0;
+
+      function toggleIndex(arr, idx) {
+        arr[idx] = !arr[idx];
+        if (idx > 0) arr[idx - 1] = !arr[idx - 1];
+        if (idx < arr.length - 1) arr[idx + 1] = !arr[idx + 1];
+      }
+
+      // Blanda genom att simulera 3-5 klick baklänges så pusslet alltid är lösbart
+      const scrambleSteps = 3 + (door.day % 3);
+      for (let s = 0; s < scrambleSteps; s++) {
+        const randIdx = Math.floor(Math.random() * count);
+        toggleIndex(lit, randIdx);
+      }
+      if (lit.every(Boolean)) toggleIndex(lit, Math.floor(count / 2));
+
+      function render() {
+        stage.innerHTML = `
+          <p class="text-xs sm:text-sm text-emerald-200 text-center mb-4">
+            Klicka på ett ljus för att tända/släcka det <strong>och dess närmaste grannar</strong>.<br>
+            Mål: Få <strong>alla ${count} ljus</strong> att brinna samtidigt!
+          </p>
+
+          <!-- Adventsljusstake -->
+          <div class="bg-emerald-950/90 border-2 border-amber-500/50 rounded-3xl px-4 sm:px-8 pt-8 pb-5 flex items-end justify-center gap-3 sm:gap-5 shadow-inner">
+            ${lit.map((isLit, i) => `
+              <button onclick="window._clickCandle(${i})" class="group flex flex-col items-center focus:outline-none cursor-pointer">
+                <!-- Låga -->
+                <div class="h-9 flex items-end justify-center mb-1">
+                  ${isLit
+                    ? `<div class="flame text-3xl drop-shadow-[0_0_10px_rgba(250,204,21,0.95)]">🔥</div>`
+                    : `<div class="w-1 h-3 bg-gray-500 rounded-full opacity-60 group-hover:opacity-100"></div>`
+                  }
+                </div>
+                <!-- Själva ljuset -->
+                <div class="w-7 sm:w-9 h-24 sm:h-28 rounded-t-lg border-2 transition-all ${
+                  isLit
+                    ? 'bg-gradient-to-b from-amber-100 to-amber-200 border-yellow-300 shadow-[0_0_15px_rgba(253,224,71,0.4)]'
+                    : 'bg-gradient-to-b from-slate-300 to-slate-400 border-slate-500 opacity-75'
+                }"></div>
+                <!-- Ljusmanschett -->
+                <div class="w-10 sm:w-12 h-3 rounded-full bg-amber-500 border border-amber-300 -mt-1"></div>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Ljusstakens fot -->
+          <div class="w-64 sm:w-80 h-4 bg-gradient-to-r from-red-800 via-amber-500 to-red-800 rounded-full -mt-1 shadow-lg"></div>
+
+          <div class="mt-4 text-xs text-amber-200 font-semibold">
+            Antal klick: ${clicks} • Tända ljus: ${lit.filter(Boolean).length} / ${count}
+          </div>
+        `;
+      }
+
+      window._clickCandle = (idx) => {
+        if (lit.every(Boolean)) return;
+        clicks++;
+        toggleIndex(lit, idx);
+        playSfx(lit[idx] ? 'good' : 'click');
+        render();
+
+        if (lit.every(Boolean)) {
+          completeDoor(door, 120, `Alla ${count} adventsljus lyser klart efter ${clicks} klick!`);
+        }
+      };
+
+      render();
+    }
+
+    /* ==========================================================================
+       9. MINISPEL 4: "FÅNGA JULKLAPPARNA!" (Canvas Arcade)
+       ========================================================================== */
+    function initCatchGame(stage, door) {
+      const targetGifts = door.day === 4 ? 10 : (door.day === 10 ? 12 : (door.day === 16 ? 14 : 15));
+
+      stage.innerHTML = `
+        <div class="w-full flex items-center justify-between text-sm mb-2">
+          <span class="font-bold text-amber-300" id="catch-hud">Paket: 0 / ${targetGifts}</span>
+          <span class="text-emerald-200" id="catch-lives">Liv: ❤️❤️❤️</span>
+        </div>
+        <canvas id="catch-canvas" class="w-full max-w-md h-72 rounded-2xl bg-gradient-to-b from-[#061826] to-[#0d2d44] border-2 border-amber-400/60 touch-none cursor-ew-resize"></canvas>
+        <p class="text-xs text-emerald-200 mt-2 text-center">
+          Styr släden med <strong>piltangenterna (← →)</strong> eller dra med mus/finger! Fånga 🎁🎟️🍪, undvik 🪨!
+        </p>
+      `;
+
+      const canvas = document.getElementById('catch-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 420;
+      canvas.height = 300;
+
+      let sledX = canvas.width / 2;
+      const sledW = 68;
+      const sledH = 26;
+      let caught = 0;
+      let lives = 3;
+      let items = [];
+      let spawnTimer = 0;
+      let keys = {};
+      let running = true;
+      let animId = null;
+
+      function onKeyDown(e) { keys[e.key] = true; }
+      function onKeyUp(e) { keys[e.key] = false; }
+      function onPointerMove(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const relX = ((clientX - rect.left) / rect.width) * canvas.width;
+        sledX = Math.max(sledW / 2, Math.min(canvas.width - sledW / 2, relX));
+      }
+
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+      canvas.addEventListener('mousemove', onPointerMove);
+      canvas.addEventListener('touchmove', onPointerMove, { passive: true });
+
+      activeCleanup = () => {
+        running = false;
+        cancelAnimationFrame(animId);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+      };
+
+      function loop() {
+        if (!running) return;
+
+        if (keys['ArrowLeft'] || keys['a'] || keys['A']) sledX -= 6;
+        if (keys['ArrowRight'] || keys['d'] || keys['D']) sledX += 6;
+        sledX = Math.max(sledW / 2, Math.min(canvas.width - sledW / 2, sledX));
+
+        spawnTimer++;
+        const spawnRate = Math.max(24, 42 - door.day);
+        if (spawnTimer >= spawnRate) {
+          spawnTimer = 0;
+          const isCoal = Math.random() < 0.28;
+          const goodIcons = ['🎁', '🎟️', '🍪', '⭐'];
+          items.push({
+            x: 24 + Math.random() * (canvas.width - 48),
+            y: -20,
+            vy: 2.6 + Math.random() * 1.8 + (door.day * 0.04),
+            isCoal,
+            icon: isCoal ? '🪨' : goodIcons[Math.floor(Math.random() * goodIcons.length)]
+          });
+        }
+
+        // Rita bakgrund
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Snömark
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+
+        // Släde
+        ctx.font = '34px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛷', sledX, canvas.height - 16);
+
+        // Fallande föremål
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += it.vy;
+          ctx.font = '26px serif';
+          ctx.fillText(it.icon, it.x, it.y);
+
+          // Kollision med släde
+          if (it.y >= canvas.height - 42 && it.y <= canvas.height - 10 && Math.abs(it.x - sledX) < sledW * 0.55) {
+            items.splice(i, 1);
+            if (it.isCoal) {
+              lives--;
+              playSfx('bad');
+              document.getElementById('catch-lives').textContent = 'Liv: ' + '❤️'.repeat(Math.max(0, lives));
+              if (lives <= 0) {
+                running = false;
+                stage.innerHTML += `
+                  <div class="mt-3 text-center">
+                    <span class="text-red-400 font-bold text-sm">Släden träffades av för mycket kol!</span>
+                    <button onclick="openDoorGame(DOORS_CONFIG[${door.day - 1}])" class="ml-2 px-3 py-1 rounded-lg bg-amber-500 text-emerald-950 font-bold text-xs">Spela igen</button>
+                  </div>`;
+                return;
+              }
+            } else {
+              caught++;
+              playSfx('good');
+              document.getElementById('catch-hud').textContent = `Paket: ${caught} / ${targetGifts}`;
+              if (caught >= targetGifts) {
+                running = false;
+                completeDoor(door, 130, `Du fångade alla ${targetGifts} julklappar till släden!`);
+                return;
+              }
+            }
+            continue;
+          }
+
+          if (it.y > canvas.height + 20) {
+            items.splice(i, 1);
+          }
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      animId = requestAnimationFrame(loop);
+    }
+
+    /* ==========================================================================
+       10. MINISPEL 5: "SNÖBOLLSKASTNING" (Whack-a-Grinch)
+       ========================================================================== */
+    function initWhackGame(stage, door) {
+      const targetHits = door.day === 5 ? 8 : (door.day === 11 ? 10 : (door.day === 17 ? 12 : 14));
+      let hits = 0;
+      let timeLeft = 25;
+      let activeHole = -1;
+      let activeType = 'grinch'; // 'grinch' eller 'reindeer'
+      let running = true;
+
+      stage.innerHTML = `
+        <div class="w-full flex items-center justify-between text-sm mb-3">
+          <span class="font-bold text-amber-300" id="whack-score">Träffar: 0 / ${targetHits}</span>
+          <span class="font-bold text-emerald-200" id="whack-time">Tid: ${timeLeft}s</span>
+        </div>
+        <div class="grid grid-cols-3 gap-3 w-full max-w-sm">
+          ${Array.from({ length: 9 }, (_, i) => `
+            <button id="hole-${i}" onclick="window._throwSnowball(${i})"
+              class="aspect-square rounded-2xl bg-emerald-950/90 border-2 border-emerald-600/60 text-4xl flex items-center justify-center shadow-inner hover:border-amber-300 transition cursor-pointer select-none">
+              ❄️
+            </button>
+          `).join('')}
+        </div>
+        <p class="text-xs text-emerald-200 mt-3 text-center">
+          Kasta snöboll på <strong>😈 & ⛄</strong> (+1) – skjut INTE <strong>🦌</strong> (-1)!
+        </p>
+      `;
+
+      const popInterval = setInterval(() => {
+        if (!running) return;
+        if (activeHole >= 0) {
+          const prev = document.getElementById(`hole-${activeHole}`);
+          if (prev) prev.textContent = '❄️';
+        }
+        activeHole = Math.floor(Math.random() * 9);
+        activeType = Math.random() < 0.22 ? 'reindeer' : (Math.random() < 0.5 ? 'grinch' : 'snowman');
+        const el = document.getElementById(`hole-${activeHole}`);
+        if (el) {
+          el.textContent = activeType === 'reindeer' ? '🦌' : (activeType === 'grinch' ? '😈' : '⛄');
+        }
+      }, Math.max(520, 820 - door.day * 10));
+
+      const timerInterval = setInterval(() => {
+        if (!running) return;
+        timeLeft--;
+        const tEl = document.getElementById('whack-time');
+        if (tEl) tEl.textContent = `Tid: ${timeLeft}s`;
+
+        if (timeLeft <= 0) {
+          running = false;
+          clearInterval(popInterval);
+          clearInterval(timerInterval);
+          stage.innerHTML += `
+            <div class="mt-3 text-center">
+              <span class="text-red-400 font-bold text-sm">Tiden tog slut! (${hits}/${targetHits})</span>
+              <button onclick="openDoorGame(DOORS_CONFIG[${door.day - 1}])" class="ml-2 px-3 py-1 rounded-lg bg-amber-500 text-emerald-950 font-bold text-xs">Försök igen</button>
+            </div>`;
+        }
+      }, 1000);
+
+      activeCleanup = () => {
+        running = false;
+        clearInterval(popInterval);
+        clearInterval(timerInterval);
+      };
+
+      window._throwSnowball = (idx) => {
+        if (!running || idx !== activeHole) return;
+        const el = document.getElementById(`hole-${idx}`);
+        if (activeType === 'reindeer') {
+          hits = Math.max(0, hits - 1);
+          playSfx('bad');
+          if (el) el.textContent = '💥';
+        } else {
+          hits++;
+          playSfx('good');
+          if (el) el.textContent = '💦';
+        }
+        activeHole = -1;
+        document.getElementById('whack-score').textContent = `Träffar: ${hits} / ${targetHits}`;
+
+        if (hits >= targetHits) {
+          running = false;
+          clearInterval(popInterval);
+          clearInterval(timerInterval);
+          completeDoor(door, 125, `Prickskytt! Du träffade ${hits} måltavlor i tid!`);
+        }
+      };
+    }
+
+    /* ==========================================================================
+       11. MINISPEL 6: "JULMELODIN" (Simon Says)
+       ========================================================================== */
+    function initSimonGame(stage, door) {
+      const targetRounds = door.day === 6 ? 4 : 5;
+      const pads = [
+        { id: 0, label: 'Röd Kula', emoji: '🔴', freq: 392.00, bg: 'bg-red-600' },
+        { id: 1, label: 'Grön Kula', emoji: '🟢', freq: 493.88, bg: 'bg-emerald-600' },
+        { id: 2, label: 'Guld-stjärna', emoji: '🟡', freq: 587.33, bg: 'bg-amber-500' },
+        { id: 3, label: 'Is-kristall', emoji: '🔵', freq: 783.99, bg: 'bg-sky-500' }
+      ];
+
+      let sequence = [];
+      let playerStep = 0;
+      let showingSequence = false;
+      let round = 0;
+
+      stage.innerHTML = `
+        <div class="text-sm font-bold text-amber-300 mb-3" id="simon-status">Gör dig redo...</div>
+        <div class="grid grid-cols-2 gap-4 w-full max-w-xs">
+          ${pads.map(p => `
+            <button id="simon-pad-${p.id}" onclick="window._pressSimon(${p.id})"
+              class="aspect-square rounded-3xl ${p.bg} opacity-75 border-4 border-white/30 text-4xl flex items-center justify-center shadow-lg transition-all duration-150 cursor-pointer">
+              ${p.emoji}
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      let timeouts = [];
+      activeCleanup = () => timeouts.forEach(clearTimeout);
+
+      function flashPad(id) {
+        const el = document.getElementById(`simon-pad-${id}`);
+        if (!el) return;
+        el.classList.remove('opacity-75');
+        el.classList.add('opacity-100', 'scale-105', 'ring-4', 'ring-white');
+        playTone(pads[id].freq, 0.25, 'triangle', 0.16);
+        const t = setTimeout(() => {
+          el.classList.add('opacity-75');
+          el.classList.remove('opacity-100', 'scale-105', 'ring-4', 'ring-white');
+        }, 320);
+        timeouts.push(t);
+      }
+
+      function nextRound() {
+        round++;
+        playerStep = 0;
+        showingSequence = true;
+        sequence.push(Math.floor(Math.random() * 4));
+        const st = document.getElementById('simon-status');
+        if (st) st.textContent = `Runda ${round} / ${targetRounds} – Titta noga!`;
+
+        sequence.forEach((padId, i) => {
+          const t = setTimeout(() => {
+            flashPad(padId);
+            if (i === sequence.length - 1) {
+              const t2 = setTimeout(() => {
+                showingSequence = false;
+                if (st) st.textContent = `Din tur! Upprepa (${sequence.length} steg)`;
+              }, 420);
+              timeouts.push(t2);
+            }
+          }, 550 * (i + 1));
+          timeouts.push(t);
+        });
+      }
+
+      window._pressSimon = (id) => {
+        if (showingSequence) return;
+        flashPad(id);
+
+        if (id === sequence[playerStep]) {
+          playerStep++;
+          if (playerStep === sequence.length) {
+            if (round >= targetRounds) {
+              showingSequence = true;
+              completeDoor(door, 140, `Perfekt gehörmästare! Du klarade alla ${targetRounds} rundor!`);
+            } else {
+              showingSequence = true;
+              const t = setTimeout(nextRound, 650);
+              timeouts.push(t);
+            }
+          }
+        } else {
+          playSfx('bad');
+          showingSequence = true;
+          const st = document.getElementById('simon-status');
+          if (st) {
+            st.innerHTML = `<span class="text-red-400">Fel kula!</span> <button onclick="openDoorGame(DOORS_CONFIG[${door.day - 1}])" class="ml-2 px-3 py-1 rounded-lg bg-amber-500 text-emerald-950 font-bold text-xs">Försök igen</button>`;
+          }
+        }
+      };
+
+      const startT = setTimeout(nextRound, 400);
+      timeouts.push(startT);
+    }
+
+    /* ==========================================================================
+       12. MINISPEL 7 (LUCKA 24 FINAL BOSS): "SKYDDA TOMTEN!"
+       ========================================================================== */
+    function initBossGame(stage, door) {
+      stage.innerHTML = `
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-2">
+          <div class="font-bold text-red-400" id="boss-hp-text">😈 Mega-Grinch HP: 100%</div>
+          <div class="font-bold text-emerald-300" id="santa-hp-text">🎅 Tomtens Sköld: 100%</div>
+        </div>
+        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden mb-3 border border-amber-400/40">
+          <div id="boss-hp-bar" class="bg-gradient-to-r from-red-600 to-lime-500 h-full transition-all duration-150" style="width: 100%"></div>
+        </div>
+        <canvas id="boss-canvas" class="w-full max-w-lg h-80 rounded-2xl bg-gradient-to-b from-[#090d1e] via-[#131c3a] to-[#0b291e] border-2 border-amber-400 cursor-crosshair touch-none"></canvas>
+        <p class="text-xs text-amber-200 mt-2 text-center">
+          Klicka eller håll inne musknappen / fingret för att skjuta <strong>magiska polkagris-snöbollar</strong> på Mega-Grinchen och hans kolbomber!
+        </p>
+      `;
+
+      const canvas = document.getElementById('boss-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 480;
+      canvas.height = 330;
+
+      let bossHp = 100;
+      let santaHp = 100;
+      let bossX = canvas.width / 2;
+      let bossDir = 2.4;
+      let aimX = canvas.width / 2;
+      let aimY = 80;
+      let shooting = false;
+      let shootCooldown = 0;
+      let enemyCooldown = 0;
+
+      let bullets = [];
+      let enemies = [];
+      let running = true;
+      let animId = null;
+
+      function updateAim(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        aimX = ((clientX - rect.left) / rect.width) * canvas.width;
+        aimY = ((clientY - rect.top) / rect.height) * canvas.height;
+      }
+
+      function onDown(e) { shooting = true; updateAim(e); }
+      function onUp() { shooting = false; }
+
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', updateAim);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: true });
+      canvas.addEventListener('touchmove', updateAim, { passive: true });
+      window.addEventListener('touchend', onUp);
+
+      activeCleanup = () => {
+        running = false;
+        cancelAnimationFrame(animId);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchend', onUp);
+      };
+
+      function fireShot() {
+        const startX = canvas.width / 2;
+        const startY = canvas.height - 46;
+        const angle = Math.atan2(aimY - startY, aimX - startX);
+        bullets.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * 8.5,
+          vy: Math.sin(angle) * 8.5
+        });
+        playSfx('shoot');
+      }
+
+      function loop() {
+        if (!running) return;
+
+        // Flytta Mega-Grinch
+        bossX += bossDir;
+        if (bossX > canvas.width - 55 || bossX < 55) bossDir *= -1;
+
+        // Skjut från spelaren
+        if (shootCooldown > 0) shootCooldown--;
+        if (shooting && shootCooldown === 0) {
+          fireShot();
+          shootCooldown = 9;
+        }
+
+        // Bossen kastar ner kolbomber & mini-grinchar mot Tomten
+        enemyCooldown++;
+        if (enemyCooldown >= 44) {
+          enemyCooldown = 0;
+          const targetX = canvas.width / 2 + (Math.random() * 80 - 40);
+          const angle = Math.atan2((canvas.height - 35) - 55, targetX - bossX);
+          enemies.push({
+            x: bossX,
+            y: 55,
+            vx: Math.cos(angle) * 2.5,
+            vy: Math.sin(angle) * 2.5,
+            icon: Math.random() < 0.5 ? '💣' : '👾'
+          });
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Snömark
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
+
+        // Skyddskupol runt Tomten
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2, canvas.height - 22, 46, Math.PI, 0);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Tomten i mitten nere
+        ctx.font = '38px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎅', canvas.width / 2, canvas.height - 22);
+
+        // Mega-Grinch Boss uppe
+        ctx.font = '52px serif';
+        ctx.fillText('👹', bossX, 62);
+
+        // Sikte
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(aimX, aimY, 12, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Uppdatera spelarens skott
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx;
+          b.y += b.vy;
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Träff på Mega-Grinch
+          if (Math.hypot(b.x - bossX, b.y - 45) < 34) {
+            bullets.splice(i, 1);
+            bossHp = Math.max(0, bossHp - 3.5);
+            playSfx('good');
+            document.getElementById('boss-hp-text').textContent = `😈 Mega-Grinch HP: ${Math.ceil(bossHp)}%`;
+            document.getElementById('boss-hp-bar').style.width = `${bossHp}%`;
+
+            if (bossHp <= 0) {
+              running = false;
+              completeDoor(door, 500, 'DU BESEGRADE MEGA-GRINCHEN! Julen 2026 är räddad – nu väntar EventLAN på Elmia!');
+              return;
+            }
+            continue;
+          }
+
+          if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+            bullets.splice(i, 1);
+          }
+        }
+
+        // Uppdatera fiendens bomber
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          en.x += en.vx;
+          en.y += en.vy;
+
+          ctx.font = '24px serif';
+          ctx.fillText(en.icon, en.x, en.y);
+
+          // Kan skjutas ner i luften av spelarens kulor!
+          let shotDown = false;
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            if (Math.hypot(en.x - bullets[j].x, en.y - bullets[j].y) < 20) {
+              bullets.splice(j, 1);
+              enemies.splice(i, 1);
+              playSfx('click');
+              shotDown = true;
+              break;
+            }
+          }
+          if (shotDown) continue;
+
+          // Träffar Tomtens sköld
+          if (Math.hypot(en.x - canvas.width / 2, en.y - (canvas.height - 25)) < 42) {
+            enemies.splice(i, 1);
+            santaHp = Math.max(0, santaHp - 15);
+            playSfx('bad');
+            document.getElementById('santa-hp-text').textContent = `🎅 Tomtens Sköld: ${santaHp}%`;
+
+            if (santaHp <= 0) {
+              running = false;
+              stage.innerHTML += `
+                <div class="mt-3 text-center">
+                  <span class="text-red-400 font-bold text-sm">Tomtens släde träffades! Försök igen!</span>
+                  <button onclick="openDoorGame(DOORS_CONFIG[23])" class="ml-2 px-3 py-1 rounded-lg bg-amber-500 text-emerald-950 font-bold text-xs">Revansch!</button>
+                </div>`;
+              return;
+            }
+          }
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      animId = requestAnimationFrame(loop);
+    }
+
+    /* ==========================================================================
+       13. EVENTLAN TÄRNINGSHJÄLPARE & NOLLSTÄLLNING
+       ========================================================================== */
+    function openDiceHelper() {
+      playSfx('click');
+      const m = document.getElementById('dice-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDiceModal() {
+      const m = document.getElementById('dice-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function rollLanDice() {
+      const display = document.getElementById('dice-display');
+      const resText = document.getElementById('dice-result-text');
+      let ticks = 0;
+      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+      const anim = setInterval(() => {
+        ticks++;
+        const r = Math.floor(Math.random() * 6);
+        display.textContent = faces[r];
+        playTone(300 + ticks * 40, 0.05, 'triangle', 0.1);
+
+        if (ticks >= 10) {
+          clearInterval(anim);
+          const roll = Math.floor(Math.random() * 6) + 1;
+          display.textContent = faces[roll - 1];
+
+          if (roll <= 2) {
+            playSfx('win');
+            resText.innerHTML = `<span class="text-amber-300">Du slog ${roll}! 🎟️ SPARA LOTTEN TILL EVENTLAN PÅ ELMIA!</span>`;
+          } else {
+            playSfx('good');
+            resText.innerHTML = `<span class="text-emerald-300">Du slog ${roll}! Skrapa direkt (30 kr = ny lott till Elmia, 60+ kr = Cash Out)!</span>`;
+          }
+        }
+      }, 65);
+    }
+
+    function confirmResetProgress() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function executeResetProgress() {
+      appState.completedDoors = [];
+      appState.score = 0;
+      saveState();
+      closeResetModal();
+      renderCalendar();
+      showToast('Kalendern har nollställts inför en ny runda!');
+    }
+
+    /* ==========================================================================
+       14. BAKGRUNDSSNÖFALL (Canvas)
+       ========================================================================== */
+    function initSnowfall() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let flakes = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      flakes = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.5 + Math.random() * 3.2,
+        vy: 0.6 + Math.random() * 1.4,
+        vx: -0.4 + Math.random() * 0.8
+      }));
+
+      function drawSnow() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        flakes.forEach(f => {
+          f.y += f.vy;
+          f.x += f.vx;
+          if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width) f.x = 0;
+          if (f.x < 0) f.x = canvas.width;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+    }
+
+    // Starta allt vid sidladdning
+    window.onload = function () {
+      loadState();
+      renderCalendar();
+      initSnowfall();
+    };
+  </script>
+</body>
+</html>

@@ -1143,12 +1143,12 @@ style="margin-top:4px;font-size:14px;color:#ff0033;font-weight:bold;">
         <div class="popup-content" style="max-width: 560px;">
             <button class="close-popup" onclick="window.closeMediaPopup()">X</button>
             
-            <h1 id="media-control-title" style="font-family: 'Luckiest Guy'; font-size: 32px; color: var(--gold); text-shadow: 2px 2px 0 black; margin-bottom: 10px;">MEDIA & KONTROLL</h1>
+            <h1 id="media-control-title" style="font-family: var(--game-font); font-size: 32px; color: var(--gold); text-shadow: 2px 2px 0 black; margin-bottom: 10px;">MEDIA & KONTROLL</h1>
             
             <div style="display: grid; grid-template-columns: 1fr; gap: 15px; text-align: left; margin: 15px 0;">
                 <!-- Sensorer (Turnering) Sektion -->
                 <div style="background: rgba(130, 0, 255, 0.1); padding: 15px; border-radius: 12px; border: 1.5px solid var(--kamek-glow);">
-                    <h3 id="sensor-section-title" style="color: var(--gold); margin: 0 0 10px 0; font-family: 'Luckiest Guy'; font-size: 20px; letter-spacing: 0.5px;">🧙‍♂️ SENSORER (TURNERING)</h3>
+                    <h3 id="sensor-section-title" style="color: var(--gold); margin: 0 0 10px 0; font-family: var(--game-font); font-size: 20px; letter-spacing: 0.5px;">🧙‍♂️ SENSORER (TURNERING)</h3>
                     <p id="media-control-desc" style="font-family: Arial, sans-serif; font-size: 13px; margin: 0 0 12px 0; color: #ddd;">Aktivera hårdvara för turneringen:</p>
                     <div class="toggle-container" style="display: flex; gap: 12px; flex-wrap: wrap; margin: 0;">
                         <button id="toggle-cam" class="btn-toggle btn-on" onclick="window.toggleMediaState('cam')" style="flex: 1; min-width: 120px; margin: 0; padding: 10px;">
@@ -1162,7 +1162,7 @@ style="margin-top:4px;font-size:14px;color:#ff0033;font-weight:bold;">
 
                 <!-- Ljud & Radio Sektion (Integrerad inställningspanel) -->
                 <div style="background: rgba(0, 255, 204, 0.05); padding: 15px; border-radius: 12px; border: 1.5px solid var(--primary);">
-                    <h3 id="audio-section-title" style="color: var(--primary); margin: 0 0 10px 0; font-family: 'Luckiest Guy'; font-size: 20px; letter-spacing: 0.5px;">🔊 LJUD & RADIO</h3>
+                    <h3 id="audio-section-title" style="color: var(--primary); margin: 0 0 10px 0; font-family: var(--game-font); font-size: 20px; letter-spacing: 0.5px;">🔊 LJUD & RADIO</h3>
                     
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px;">
                         <span id="audio-toggle-label" style="font-family: Arial, sans-serif; font-size: 14px; font-weight: bold;">Musik</span>
@@ -1218,7 +1218,7 @@ style="margin-top:4px;font-size:14px;color:#ff0033;font-weight:bold;">
        ========================================================================== -->
     <div id="instructions-modal" class="modal">
         <div class="modal-content">
-            <h1 id="inst-title" style="color: var(--gold); font-family: 'Luckiest Guy'; font-size: 3.5em; text-align: center; margin-top: 0; text-shadow: 4px 4px 0px #000;">OPERATÖRS-MANUAL</h1>
+            <h1 id="inst-title" style="color: var(--gold); font-family: var(--game-font); font-size: 3.5em; text-align: center; margin-top: 0; text-shadow: 4px 4px 0px #000;">OPERATÖRS-MANUAL</h1>
             
             <div class="medical-warning" id="medical-warning-text-modal" style="color: #ffcc00; border: 3px solid #ffcc00; padding: 15px; font-size: 20px; font-weight: bold; text-align: center; background: rgba(0,0,0,0.85); margin-bottom: 25px;">
                 ⚠️ MEDICINSK VARNING: Spelet innehåller intensiva stroboskopljus, skakande effekter och plötsliga ljud. Rekommenderas ej för personer med epilepsi.
@@ -1310,7 +1310,7 @@ style="margin-top:4px;font-size:14px;color:#ff0033;font-weight:bold;">
             <circle cx="60" cy="58" r="2" fill="red"/>
             <path d="M 40,75 Q 50,65 60,75" stroke="#ff0033" stroke-width="4" fill="none"/>
         </svg>
-        <h1 id="device-lockdown-title" style="font-family: 'Luckiest Guy'; font-size: 42px; margin-bottom: 10px; text-shadow: 2px 2px 0 black; text-align: center; color: var(--danger);">DEVICE LOCKDOWN!</h1>
+        <h1 id="device-lockdown-title" style="font-family: var(--game-font); font-size: 42px; margin-bottom: 10px; text-shadow: 2px 2px 0 black; text-align: center; color: var(--danger);">DEVICE LOCKDOWN!</h1>
         <p id="device-lockdown-msg" style="font-family: 'Montserrat', sans-serif; font-size: 18px; text-align: center; max-width: 600px; line-height: 1.6; color: white; background: rgba(0,0,0,0.5); padding: 25px; border-radius: 12px; border: 1px dashed var(--gold); margin-bottom: 25px;">
             Detta är inget mobilspel!
         </p>
@@ -3619,12 +3619,12 @@ updateReloadOverlay();
             if (window.stop) window.stop();
             document.body.innerHTML = `
                 <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:#1a0033;display:flex;flex-direction:column;justify-content:center;align-items:center;color:white;font-family:Arial;border:15px double #8200ff;box-sizing:border-box;z-index:1000000;">
-                    <h1 style="font-family:'Luckiest Guy';font-size:50px;color:#ffcc00;margin:20px 0;">${t('toxic_lockdown_title')}</h1>
+                    <h1 style="font-family: var(--game-font);font-size:50px;color:#ffcc00;margin:20px 0;">${t('toxic_lockdown_title')}</h1>
                     <div style="background:rgba(0,0,0,0.5);padding:30px;border-radius:20px;border:1px dashed #8200ff;">
                         <p style="font-size:35px;font-style:italic;">${t('toxic_lockdown_desc')}</p>
                     </div>
                     <p style="margin-top:40px;color:#8200ff;font-family:monospace;font-weight:bold;">SYSTEM_ERROR: TOXIC_OPERATOR_DETECTED</p>
-                    <button onclick="window.location.reload()" style="margin-top:20px;padding:10px 30px;font-family:'Luckiest Guy';cursor:pointer;background:#ffcc00;border:none;border-radius:10px;">${t('retry_btn')}</button>
+                    <button onclick="window.location.reload()" style="margin-top:20px;padding:10px 30px;font-family: var(--game-font);cursor:pointer;background:#ffcc00;border:none;border-radius:10px;">${t('retry_btn')}</button>
                 </div>`;
         }
 
