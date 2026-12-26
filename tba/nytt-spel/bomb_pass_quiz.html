@@ -805,6 +805,24 @@
       50% { opacity: 0.75; transform: scaleX(1.06) translateX(-12px); }
     }
 
+    @keyframes heartLoseFlash {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.25);
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.95));
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(0.9);
+    filter: grayscale(1);
+  }
+}
+
+.heart-losing {
+  display: inline-block;
+  animation: heartLoseFlash 0.16s linear 5; /* Blinkar snabbt 5 gånger (~0.8 sek) */
+}
+
     @keyframes fireflyPulse {
       0%, 100% { opacity: 0.15; transform: translateY(0) scale(0.85); }
       50% { opacity: 0.95; transform: translateY(-14px) scale(1.25); }
@@ -1178,7 +1196,7 @@
     <div style="font-size:3.5rem; margin-bottom:0.5rem;">💥</div>
     <h1 id="crash-title" style="margin:0 0 0.75rem; font-size:1.5rem; color:#fca5a5;">Spelet stötte på ett oväntat fel</h1>
     <p id="crash-desc" style="margin:0 0 1.25rem; color:#cbd5e1; font-size:0.95rem; line-height:1.5;">
-      Något gick snett under körningen. Ingen röd feltext har skrivits till konsolen.
+      Något gick snett under körningen.
     </p>
     <pre id="crash-details" style="background:#0f172a; color:#94a3b8; padding:0.75rem; border-radius:8px; font-size:0.8rem; text-align:left; overflow-x:auto; max-height:160px; margin-bottom:1.5rem; white-space:pre-wrap;"></pre>
     <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
@@ -2199,56 +2217,110 @@
         sv: { q: "Vad står 'NPC' för i TV-spel?", a: ["Non-Player Character", "New Player Control", "Next Power Combo", "National Pro Cup"], c: 0 },
         en: { q: "What does 'NPC' stand for in video games?", a: ["Non-Player Character", "New Player Control", "Next Power Combo", "National Pro Cup"], c: 0 }
       },
-      // ==================== MATTEBERÄTTELSER MED FLERA RÄKNESÄTT (10 NYA FRÅGOR) ====================
+
+      // ==================== 20 NYA FRÅGOR: PLATTFORMSSPEL & RETROKONSOLER ====================
+      // PLATTFORMSSPEL (10)
       {
-        cat: "sci",
-        sv: { q: "På ett LAN köper 4 kompisar 3 pizzor för 120 kr styck och delar notan lika, men en betalar 30 kr extra för läsk. Hur mycket betalar den kompisen?", a: ["90 kr", "120 kr", "150 kr", "110 kr"], c: 1 },
-        en: { q: "At a LAN party, 4 friends buy 3 pizzas at 120 SEK each and split the bill equally, plus one pays 30 SEK extra for soda. How much does that friend pay?", a: ["90 SEK", "120 SEK", "150 SEK", "110 SEK"], c: 1 }
+        cat: "pop",
+        sv: { q: "Vad heter den lilla gröna ön där Yoshi bor i Super Mario World?", a: ["Yoshi's Island", "Delfino Isle", "Star Road", "Koopa Cove"], c: 0 },
+        en: { q: "What is the name of the island where Yoshi lives in Super Mario World?", a: ["Yoshi's Island", "Delfino Isle", "Star Road", "Koopa Cove"], c: 0 }
       },
       {
-        cat: "sci",
-        sv: { q: "Du har 500 kr. Du köper ett spel för 240 kr med 25 % rabatt och sedan 2 energidrycker för 25 kr styck. Hur mycket pengar har du kvar?", a: ["270 kr", "210 kr", "295 kr", "250 kr"], c: 0 },
-        en: { q: "You have 500 SEK. You buy a 240 SEK game at 25% off and then 2 energy drinks at 25 SEK each. How much money do you have left?", a: ["270 SEK", "210 SEK", "295 SEK", "250 SEK"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vilket föremål samlar Crash Bandicoot i lådor för att få extraliv?", a: ["Guldmynt", "Wumpa-frukter", "Bananer", "Körsbär"], c: 1 },
+        en: { q: "What fruit does Crash Bandicoot collect to earn extra lives?", a: ["Gold coins", "Wumpa Fruit", "Bananas", "Cherries"], c: 1 }
       },
       {
-        cat: "sci",
-        sv: { q: "Ett tåg lämnar stationen med 84 passagerare. Vid första stoppet kliver 19 av och 27 på. Vid nästa stopp kliver hälften av alla ombord av. Hur många är kvar?", a: ["46", "42", "50", "38"], c: 0 },
-        en: { q: "A train leaves with 84 passengers. At stop 1, 19 get off and 27 get on. At stop 2, half of everyone on board gets off. How many remain?", a: ["46", "42", "50", "38"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vad heter Donkey Kongs lillebrorson/kompis med röd keps?", a: ["Cranky Kong", "Funky Kong", "Diddy Kong", "Lanky Kong"], c: 2 },
+        en: { q: "What is the name of Donkey Kong's red-capped sidekick?", a: ["Cranky Kong", "Funky Kong", "Diddy Kong", "Lanky Kong"], c: 2 }
       },
       {
-        cat: "sci",
-        sv: { q: "En gamer samlar 45 poäng per minut i 12 minuter, tappar sedan 140 poäng vid en explosion och dubblar därefter sin poäng. Vad blir slutpoängen?", a: ["800", "400", "940", "680"], c: 0 },
-        en: { q: "A gamer earns 45 points/min for 12 minutes, loses 140 points in an explosion, and then doubles their score. What is the final score?", a: ["800", "400", "940", "680"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vilken färg har skorna som Sonic the Hedgehog springer i?", a: ["Blå", "Röda", "Gula", "Vita"], c: 1 },
+        en: { q: "What color are Sonic the Hedgehog's running shoes?", a: ["Blue", "Red", "Yellow", "White"], c: 1 }
       },
       {
-        cat: "sci",
-        sv: { q: "En låda har 6 paket med 8 chokladbitar i varje. Du äter 4 bitar och delar resten jämnt mellan 4 vänner. Hur många bitar får varje vän?", a: ["11", "12", "10", "9"], c: 0 },
-        en: { q: "A box has 6 packs of 8 chocolates each. You eat 4 pieces and split the rest equally among 4 friends. How many pieces does each friend get?", a: ["11", "12", "10", "9"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vilket djur är Rayman's vän Globox i plattformsspelen?", a: ["Groda", "Katt", "Björn", "Anka"], c: 0 },
+        en: { q: "What type of creature is Rayman's blue friend Globox?", a: ["Frog", "Cat", "Bear", "Duck"], c: 0 }
       },
       {
-        cat: "sci",
-        sv: { q: "En bussbiljett kostar 40 kr för vuxen och halva priset för barn. Vad kostar det totalt för 2 vuxna och 3 barn om ni får 20 kr grupprabatt?", a: ["120 kr", "140 kr", "100 kr", "160 kr"], c: 0 },
-        en: { q: "A bus ticket is 40 SEK for adults and half price for kids. What is the total for 2 adults and 3 kids with a 20 SEK group discount?", a: ["120 SEK", "140 SEK", "100 SEK", "160 SEK"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vad heter Spyros lilla gula trollslände-kompis?", a: ["Sparx", "Clank", "Daxter", "Navi"], c: 0 },
+        en: { q: "What is the name of Spyro's dragonfly companion?", a: ["Sparx", "Clank", "Daxter", "Navi"], c: 0 }
       },
       {
-        cat: "sci",
-        sv: { q: "Du laddar ner ett spel på 60 GB. Först hämtas 15 GB, och resten laddas ner i 5 GB per minut. Hur många minuter tar resten?", a: ["9 min", "12 min", "15 min", "7 min"], c: 0 },
-        en: { q: "You download a 60 GB game. First 15 GB finishes, and the rest downloads at 5 GB per minute. How many minutes does the rest take?", a: ["9 min", "12 min", "15 min", "7 min"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vilken färg har Marios bror Luigi på sin keps?", a: ["Blå", "Grön", "Röd", "Lila"], c: 1 },
+        en: { q: "What color is Luigi's cap?", a: ["Blue", "Green", "Red", "Purple"], c: 1 }
       },
       {
-        cat: "sci",
-        sv: { q: "En bagare bakar 120 bullar. En tredjedel säljs på morgonen, 35 säljs på lunchen och resten packas i påsar om 5 bullar. Hur många påsar blir det?", a: ["9 påsar", "11 påsar", "7 påsar", "15 påsar"], c: 0 },
-        en: { q: "A baker makes 120 buns. One third sells in the morning, 35 at lunch, and the rest are packed in bags of 5. How many bags is that?", a: ["9 bags", "11 bags", "7 bags", "15 bags"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vad heter den onda anden som är Aku Akus tvillingbror i Crash Bandicoot?", a: ["Uka Uka", "Dr. Neo Cortex", "Dingodile", "Ripper Roo"], c: 0 },
+        en: { q: "What is the name of Aku Aku's evil twin mask in Crash Bandicoot?", a: ["Uka Uka", "Dr. Neo Cortex", "Dingodile", "Ripper Roo"], c: 0 }
       },
       {
-        cat: "sci",
-        sv: { q: "I ett quiz ger rätt svar +10 poäng och fel svar -4 poäng. Du svarar rätt på 9 frågor och fel på 5 frågor. Vad blir din totalpoäng?", a: ["70", "90", "50", "74"], c: 0 },
-        en: { q: "In a quiz, a right answer gives +10 points and a wrong answer -4 points. You get 9 right and 5 wrong. What is your total score?", a: ["70", "90", "50", "74"], c: 0 }
+        cat: "pop",
+        sv: { q: "I vilket klassiskt NES-spel slåss man mot robotar som Cut Man och Guts Man?", a: ["Mega Man", "Castlevania", "Metroid", "Kid Icarus"], c: 0 },
+        en: { q: "In which classic NES platformer do you fight Cut Man and Guts Man?", a: ["Mega Man", "Castlevania", "Metroid", "Kid Icarus"], c: 0 }
       },
       {
-        cat: "sci",
-        sv: { q: "Tre syskon sparar ihop till en konsol för 4 500 kr. De har redan 1 200 kr och sparar tillsammans 300 kr i veckan. Hur många veckor tar det?", a: ["11 veckor", "15 veckor", "9 veckor", "12 veckor"], c: 0 },
-        en: { q: "Three siblings save for a 4,500 SEK console. They already have 1,200 SEK and save 300 SEK/week together. How many weeks will it take?", a: ["11 weeks", "15 weeks", "9 weeks", "12 weeks"], c: 0 }
+        cat: "pop",
+        sv: { q: "Vad heter den lilla svampfiguren som ofta säger 'Thank you Mario!' i Peach's slott?", a: ["Toad", "Koopa", "Goomba", "Shy Guy"], c: 0 },
+        en: { q: "What is the name of the mushroom attendant who serves Princess Peach?", a: ["Toad", "Koopa", "Goomba", "Shy Guy"], c: 0 }
+      },
+
+      // RETROKONSOLER & HÅRDVARA (10)
+      {
+        cat: "pop",
+        sv: { q: "Vad heter Nintendos allra första bärbara konsol från 1989?", a: ["Game Gear", "Game Boy", "Game Boy Color", "Lynx"], c: 1 },
+        en: { q: "What was Nintendo's first major cartridge handheld released in 1989?", a: ["Game Gear", "Game Boy", "Game Boy Color", "Lynx"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Hur många knappar har en vanlig NES-kontroll totalt (inkl. Start/Select, ej styrkors)?", a: ["2", "4", "6", "8"], c: 1 },
+        en: { q: "How many buttons are on a standard NES controller (excluding the D-pad)?", a: ["2", "4", "6", "8"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken färg hade de klassiska knappar A, B, X och Y på en europeisk Super Nintendo?", a: ["Alla var lila", "Röd, gul, blå och grön", "Svart och vit", "Orange och rosa"], c: 1 },
+        en: { q: "What colors were the A, B, X, Y buttons on a European Super Nintendo?", a: ["All purple", "Red, yellow, blue, and green", "Black and white", "Orange and pink"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vad hette Sony's minneskort på PlayStation 2 i storlek?", a: ["1 MB", "8 MB", "64 MB", "128 MB"], c: 1 },
+        en: { q: "What was the standard capacity of an official PlayStation 2 memory card?", a: ["1 MB", "8 MB", "64 MB", "128 MB"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilket företag tillverkade den klassiska 8-bitarskonsolen Master System?", a: ["Atari", "Nintendo", "Sega", "NEC"], c: 2 },
+        en: { q: "Which company made the 8-bit Master System console?", a: ["Atari", "Nintendo", "Sega", "NEC"], c: 2 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vad heter den lilla skärmen som satt inbyggd i Sega Dreamcasts minneskort?", a: ["VMU", "PocketStation", "Rumble Pak", "Expansion Pak"], c: 0 },
+        en: { q: "What was the Sega Dreamcast memory card with a built-in screen called?", a: ["VMU", "PocketStation", "Rumble Pak", "Expansion Pak"], c: 0 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilket tillbehör pluggades in i Nintendo 64-kontrollen för att få den att vibrera?", a: ["Expansion Pak", "Transfer Pak", "Rumble Pak", "Controller Pak"], c: 2 },
+        en: { q: "Which Nintendo 64 controller accessory added vibration feedback?", a: ["Expansion Pak", "Transfer Pak", "Rumble Pak", "Controller Pak"], c: 2 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Hur många spelare kunde spela samtidigt på en Nintendo GameCube utan multitap?", a: ["2", "3", "4", "6"], c: 2 },
+        en: { q: "How many players could plug into a Nintendo GameCube without an adapter?", a: ["2", "3", "4", "6"], c: 2 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken spelkonsol använde en liten blå lila kubformad design 2001?", a: ["Xbox", "PlayStation 2", "Nintendo GameCube", "Dreamcast"], c: 2 },
+        en: { q: "Which 2001 console was famously designed as a compact purple cube?", a: ["Xbox", "PlayStation 2", "Nintendo GameCube", "Dreamcast"], c: 2 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilket företag tillverkade den kända retrokonsolen Atari 2600?", a: ["Sega", "Atari", "Commodore", "Nintendo"], c: 1 },
+        en: { q: "Which company created the classic Atari 2600 console?", a: ["Sega", "Atari", "Commodore", "Nintendo"], c: 1 }
       },
 
       // ==================== SANNOLIKHETSLÄRA (8 NYA FRÅGOR) ====================
@@ -2289,70 +2361,8 @@
       },
       {
         cat: "sci",
-        sv: { q: "I en skål finns 4 hallonbåtar och 6 lakritsbåtar. Du tar en hallonbåt och äter upp den. Vad är chansen att nästa också är en hallonbåt?", a: ["3/9 (1/3)", "4/10 (2/5)", "3/10", "4/9"], c: 0 },
-        en: { q: "A bowl has 4 red candies and 6 black candies. You eat 1 red candy. What is the probability the next one is also red?", a: ["3/9 (1/3)", "4/10 (2/5)", "3/10", "4/9"], c: 0 }
-      },
-
-      // ==================== AREA AV HUS, DISTANS & VOLYM/MÅTT (12 NYA FRÅGOR) ====================
-      {
-        cat: "sci",
-        sv: { q: "Ett rektangulärt hus är 12 meter långt och 8 meter brett. Vad är husets bottenarea?", a: ["96 m²", "40 m²", "84 m²", "108 m²"], c: 0 },
-        en: { q: "A rectangular house is 12 meters long and 8 meters wide. What is its ground floor area?", a: ["96 m²", "40 m²", "84 m²", "108 m²"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Ett L-format hus består av en del som är 10×6 m och en utbyggnad på 4×5 m. Vad är husets totala area?", a: ["80 m²", "60 m²", "100 m²", "70 m²"], c: 0 },
-        en: { q: "An L-shaped house consists of a 10×6 m main section and a 4×5 m extension. What is the total area?", a: ["80 m²", "60 m²", "100 m²", "70 m²"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "En husgavel har en rektangulär vägg (8 m bred, 3 m hög) och en triangulär takspets (8 m bas, 2 m hög). Vad är gavelns area?", a: ["32 m²", "40 m²", "24 m²", "28 m²"], c: 0 },
-        en: { q: "A house gable has a rectangular wall (8 m wide, 3 m high) plus a triangular roof peak (8 m base, 2 m high). What is its area?", a: ["32 m²", "40 m²", "24 m²", "28 m²"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Ett tvåvåningshus har en rektangulär bottenyta på 11 m × 7 m på båda våningarna. Hur stor är den totala golvarean?", a: ["154 m²", "77 m²", "144 m²", "168 m²"], c: 0 },
-        en: { q: "A two-story house has a rectangular footprint of 11 m × 7 m on both floors. What is the total floor area?", a: ["154 m²", "77 m²", "144 m²", "168 m²"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Du kör bil i 90 km/h i 2 timmar och 20 minuter. Hur lång distans har du kört?", a: ["210 km", "198 km", "220 km", "180 km"], c: 0 },
-        en: { q: "You drive at 90 km/h for 2 hours and 20 minutes. What total distance do you travel?", a: ["210 km", "198 km", "220 km", "180 km"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Avståndet mellan två städer är 240 km. Om du kör i genomsnitt 80 km/h, hur lång tid tar resan?", a: ["3 timmar", "2 timmar 40 min", "3 timmar 20 min", "4 timmar"], c: 0 },
-        en: { q: "The distance between two cities is 240 km. If you average 80 km/h, how long does the trip take?", a: ["3 hours", "2 hours 40 min", "3 hours 20 min", "4 hours"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "En cyklist cyklar 15 km på 45 minuter. Vilken är medelhastigheten i km/h?", a: ["20 km/h", "15 km/h", "25 km/h", "18 km/h"], c: 0 },
-        en: { q: "A cyclist rides 15 km in 45 minutes. What is their average speed in km/h?", a: ["20 km/h", "15 km/h", "25 km/h", "18 km/h"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Hur många liter vatten rymmer ett rätblockformat akvarium som är 50 cm långt, 30 cm brett och 40 cm högt?", a: ["60 liter", "6 liter", "600 liter", "120 liter"], c: 0 },
-        en: { q: "How many liters of water fit in a rectangular aquarium measuring 50 cm × 30 cm × 40 cm?", a: ["60 liters", "6 liters", "600 liters", "120 liters"], c: 0 }
-      },
-      {
-        cat: "sci",
         sv: { q: "Hur många deciliter (dl) går det på 2,5 liter mjölk?", a: ["25 dl", "250 dl", "2,5 dl", "50 dl"], c: 0 },
         en: { q: "How many deciliters (dl) are in 2.5 liters of milk?", a: ["25 dl", "250 dl", "2.5 dl", "50 dl"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "En kubformad låda har sidlängden 4 dm (40 cm). Vad är lådans volym i liter?", a: ["64 liter", "16 liter", "48 liter", "12 liter"], c: 0 },
-        en: { q: "A cube-shaped box has a side length of 4 dm (40 cm). What is its volume in liters?", a: ["64 liters", "16 liters", "48 liters", "12 liters"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Du blandar 3 dl saftkoncentrat med 1,2 liter vatten. Hur mycket färdig saft blir det totalt?", a: ["1,5 liter", "1,23 liter", "4,2 liter", "1,8 liter"], c: 0 },
-        en: { q: "You mix 3 dl (0.3 L) of syrup with 1.2 liters of water. How much drink do you get in total?", a: ["1.5 liters", "1.23 liters", "4.2 liters", "1.8 liters"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "En tomt är 35 meter lång och 20 meter bred. Hur många meter staket behövs runt hela tomten (omkretsen)?", a: ["110 meter", "700 meter", "55 meter", "90 meter"], c: 0 },
-        en: { q: "A yard is 35 meters long and 20 meters wide. How many meters of fence are needed around its entire perimeter?", a: ["110 meters", "700 meters", "55 meters", "90 meters"], c: 0 }
       },
 
       // ==================== LAN & NÄTVERKSFRÅGOR (10 NYA FRÅGOR) ====================
@@ -2380,31 +2390,6 @@
         cat: "sci",
         sv: { q: "Vilken kontakttyp sitter i änden på en vanlig TP-nätverkskabel (Cat5e / Cat6) som man kopplar in på ett LAN?", a: ["RJ45", "HDMI", "USB-C", "DisplayPort"], c: 0 },
         en: { q: "What connector type is at the end of a standard Ethernet patch cable (Cat5e / Cat6) used at a LAN?", a: ["RJ45", "HDMI", "USB-C", "DisplayPort"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Ett LAN-party har 24 datorer som drar 350 W var i snitt. Hur mycket effekt drar alla datorer tillsammans i kilowatt (kW)?", a: ["8,4 kW", "84 kW", "3,5 kW", "12,0 kW"], c: 0 },
-        en: { q: "A LAN party has 24 PCs drawing an average of 350 W each. How much total power do they draw in kilowatts (kW)?", a: ["8.4 kW", "84 kW", "3.5 kW", "12.0 kW"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Vilken IP-adress används alltid som 'localhost' (din egen dator) vid lokalt LAN-test?", a: ["127.0.0.1", "192.168.1.255", "8.8.8.8", "255.255.255.0"], c: 0 },
-        en: { q: "Which IPv4 address always refers to 'localhost' (your own computer) when testing a local LAN server?", a: ["127.0.0.1", "192.168.1.255", "8.8.8.8", "255.255.255.0"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "På ett LAN har 12 spelare 2 ms ping via kabel, medan 4 spelare på Wi-Fi har 26 ms ping. Vad är medelvärdet på pingen för alla 16 spelare?", a: ["8 ms", "14 ms", "6 ms", "10 ms"], c: 0 },
-        en: { q: "At a LAN, 12 wired players have 2 ms ping while 4 Wi-Fi players have 26 ms ping. What is the average ping across all 16 players?", a: ["8 ms", "14 ms", "6 ms", "10 ms"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "Vilken nätverksprotokoll-funktion på routern delar automatiskt ut lokala IP-adresser (t.ex. 192.168.1.x) till alla som kopplar in sig på LAN:et?", a: ["DHCP", "DNS", "HTTP", "HDMI"], c: 0 },
-        en: { q: "Which router service automatically assigns local IP addresses (e.g. 192.168.1.x) to everyone plugging into a LAN?", a: ["DHCP", "DNS", "HTTP", "HDMI"], c: 0 }
-      },
-      {
-        cat: "sci",
-        sv: { q: "En 10-amperes säkring på 230 V klarar max 2 300 W. Om varje gamingdator med skärm drar 450 W, hur många datorer klarar den säkringen samtidigt?", a: ["5 datorer (2 250 W)", "6 datorer (2 700 W)", "4 datorer (1 800 W)", "8 datorer (3 600 W)"], c: 0 },
-        en: { q: "A 10-amp breaker at 230 V handles up to 2,300 W. If each gaming PC + monitor draws 450 W, how many PCs can run safely on that circuit?", a: ["5 PCs (2,250 W)", "6 PCs (2,700 W)", "4 PCs (1,800 W)", "8 PCs (3,600 W)"], c: 0 }
       },
       {
         cat: "geo",
@@ -3221,7 +3206,283 @@
       { cat: "pop", sv: { q: "Vad heter Batmans hemstad?", a: ["Metropolis", "Gotham City", "Star City", "Central City"], c: 1 }, en: { q: "What is the name of Batman's home city?", a: ["Metropolis", "Gotham City", "Star City", "Central City"], c: 1 } },
       { cat: "pop", sv: { q: "Hur många tangenter har ett standardpiano?", a: ["76", "82", "88", "92"], c: 2 }, en: { q: "How many keys does a standard full-size piano have?", a: ["76", "82", "88", "92"], c: 2 } },
       { cat: "pop", sv: { q: "Vilket land kommer LEGO ifrån?", a: ["Sverige", "Tyskland", "Danmark", "Nederländerna"], c: 2 }, en: { q: "Which country does LEGO originate from?", a: ["Sweden", "Germany", "Denmark", "Netherlands"], c: 2 } },
-      { cat: "pop", sv: { q: "Vem regisserade filmerna 'Jurassic Park' och 'E.T.'?", a: ["George Lucas", "James Cameron", "Steven Spielberg", "Christopher Nolan"], c: 2 }, en: { q: "Who directed the movies 'Jurassic Park' and 'E.T.'?", a: ["George Lucas", "James Cameron", "Steven Spielberg", "Christopher Nolan"], c: 2 } }
+      { cat: "pop", sv: { q: "Vem regisserade filmerna 'Jurassic Park' och 'E.T.'?", a: ["George Lucas", "James Cameron", "Steven Spielberg", "Christopher Nolan"], c: 2 }, en: { q: "Who directed the movies 'Jurassic Park' and 'E.T.'?", a: ["George Lucas", "James Cameron", "Steven Spielberg", "Christopher Nolan"], c: 2 } },
+      // ==================== 32 NYA KORTA & LÄTTA FRÅGOR ====================
+      // GEOGRAFI (8)
+      {
+        cat: "geo",
+        sv: { q: "Vad heter Finlands huvudstad?", a: ["Åbo", "Tammerfors", "Helsingfors", "Uleåborg"], c: 2 },
+        en: { q: "What is the capital of Finland?", a: ["Turku", "Tampere", "Helsinki", "Oulu"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilken är Sveriges näst största stad?", a: ["Malmö", "Göteborg", "Uppsala", "Västerås"], c: 1 },
+        en: { q: "What is Sweden's second largest city?", a: ["Malmö", "Gothenburg", "Uppsala", "Västerås"], c: 1 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "I vilket land ligger London?", a: ["Irland", "Skottland", "England", "Wales"], c: 2 },
+        en: { q: "In which country is London located?", a: ["Ireland", "Scotland", "England", "Wales"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilken är världens största ö i Medelhavet?", a: ["Kreta", "Cypern", "Sicilien", "Mallorca"], c: 2 },
+        en: { q: "What is the largest island in the Mediterranean Sea?", a: ["Crete", "Cyprus", "Sicily", "Mallorca"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilket land ligger direkt väster om Sverige?", a: ["Finland", "Danmark", "Norge", "Tyskland"], c: 2 },
+        en: { q: "Which country lies directly west of Sweden?", a: ["Finland", "Denmark", "Norway", "Germany"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vad heter USA:s huvudstad?", a: ["New York", "Los Angeles", "Washington D.C.", "Chicago"], c: 2 },
+        en: { q: "What is the capital of the United States?", a: ["New York", "Los Angeles", "Washington, D.C.", "Chicago"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "I vilket land ligger pyramidområdet Giza?", a: ["Marocko", "Egypten", "Grekland", "Turkiet"], c: 1 },
+        en: { q: "In which country are the Pyramids of Giza located?", a: ["Morocco", "Egypt", "Greece", "Turkey"], c: 1 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilken världsdel är störst till ytan?", a: ["Afrika", "Europa", "Asien", "Nordamerika"], c: 2 },
+        en: { q: "Which continent is the largest by land area?", a: ["Africa", "Europe", "Asia", "North America"], c: 2 }
+      },
+
+      // VETENSKAP & MATTE (8)
+      {
+        cat: "sci",
+        sv: { q: "Hur många sidor har en triangel?", a: ["2", "3", "4", "5"], c: 1 },
+        en: { q: "How many sides does a triangle have?", a: ["2", "3", "4", "5"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilken temperatur fryser vatten till is vid?", a: ["-10 °C", "0 °C", "10 °C", "100 °C"], c: 1 },
+        en: { q: "At what temperature does water freeze into ice?", a: ["-10 °C", "0 °C", "10 °C", "100 °C"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilket djur säger 'mjau'?", a: ["Hund", "Katt", "Ko", "Får"], c: 1 },
+        en: { q: "Which animal says 'meow'?", a: ["Dog", "Cat", "Cow", "Sheep"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Hur många ben har en vanlig myra?", a: ["4", "6", "8", "10"], c: 1 },
+        en: { q: "How many legs does an ant have?", a: ["4", "6", "8", "10"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vad är 12 × 5?", a: ["50", "55", "60", "65"], c: 2 },
+        en: { q: "What is 12 × 5?", a: ["50", "55", "60", "65"], c: 2 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilken gas behöver vi människor för att andas?", a: ["Kväve", "Syre", "Helium", "Koldioxid"], c: 1 },
+        en: { q: "Which gas do humans need to breathe to survive?", a: ["Nitrogen", "Oxygen", "Helium", "Carbon Dioxide"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilken planet är känd för sina stora, tydliga ringar?", a: ["Mars", "Saturnus", "Venus", "Merkurius"], c: 1 },
+        en: { q: "Which planet is famous for its large, visible rings?", a: ["Mars", "Saturn", "Venus", "Mercury"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vad är hälften av 150?", a: ["65", "70", "75", "80"], c: 2 },
+        en: { q: "What is half of 150?", a: ["65", "70", "75", "80"], c: 2 }
+      },
+
+      // HISTORIA & VARDAG (8)
+      {
+        cat: "hist",
+        sv: { q: "Hur många månader finns det på ett år?", a: ["10", "11", "12", "13"], c: 2 },
+        en: { q: "How many months are in a year?", a: ["10", "11", "12", "13"], c: 2 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vilket århundrade befinner vi oss i nu?", a: ["1900-talet", "2000-talet", "2100-talet", "1800-talet"], c: 1 },
+        en: { q: "Which century are we currently living in?", a: ["20th century", "21st century", "22nd century", "19th century"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vad hette de nordiska sjöfararna på medeltiden?", a: ["Riddare", "Vikingar", "Samurajer", "Gladiatorer"], c: 1 },
+        en: { q: "What were the famous medieval Norse seafarers called?", a: ["Knights", "Vikings", "Samurai", "Gladiators"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "I vilket land byggdes de berömda pyramiderna?", a: ["Indien", "Egypten", "Italien", "Kina"], c: 1 },
+        en: { q: "In which country were the famous pyramids built?", a: ["India", "Egypt", "Italy", "China"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vilken svensk dag firas den 24 december?", a: ["Nyårsafton", "Julafton", "Midsommar", "Påskafton"], c: 1 },
+        en: { q: "Which holiday is celebrated on December 24 in Sweden?", a: ["New Year's Eve", "Christmas Eve", "Midsummer", "Easter Eve"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vad kallades de jättestora ödlorna som dog ut för ~66 miljoner år sedan?", a: ["Mammutar", "Dinosaurier", "Drakar", "Sabeltandade tigrar"], c: 1 },
+        en: { q: "What were the giant reptiles that went extinct ~66 million years ago called?", a: ["Mammoths", "Dinosaurs", "Dragons", "Saber-toothed tigers"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Hur många dagar har en vanlig vecka?", a: ["5", "6", "7", "8"], c: 2 },
+        en: { q: "How many days are in a standard week?", a: ["5", "6", "7", "8"], c: 2 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vad heter världens mest kända isbergsoffer från 1912?", a: ["Vasa", "Titanic", "Britannic", "Queen Mary"], c: 1 },
+        en: { q: "What was the name of the famous ship that hit an iceberg in 1912?", a: ["Vasa", "Titanic", "Britannic", "Queen Mary"], c: 1 }
+      },
+
+      // KULTUR, SPORT & GAMING (8)
+      {
+        cat: "pop",
+        sv: { q: "Vilken färg har en vanlig banan när den är mogen?", a: ["Blå", "Gul", "Lila", "Grå"], c: 1 },
+        en: { q: "What color is a ripe banana?", a: ["Blue", "Yellow", "Purple", "Grey"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken knapp brukar man trycka på för att hoppa i plattformsspel?", a: ["Space / A", "Esc", "F12", "Ctrl"], c: 0 },
+        en: { q: "Which button is most commonly used to jump in platform games?", a: ["Space / A", "Esc", "F12", "Ctrl"], c: 0 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vad använder man för att spela in ljud till en dator?", a: ["Skärm", "Mikrofon", "Musmatta", "Högtalare"], c: 1 },
+        en: { q: "What device do you use to record audio into a computer?", a: ["Monitor", "Microphone", "Mousepad", "Speaker"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken form har en fotboll?", a: ["Kvadrat", "Rund / klot", "Triangel", "Cylinder"], c: 1 },
+        en: { q: "What shape is a soccer ball?", a: ["Square", "Round / sphere", "Triangle", "Cylinder"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vad heter spökets klassiska läte?", a: ["Buu!", "Mjau!", "Voff!", "Muu!"], c: 0 },
+        en: { q: "What sound does a ghost classically make?", a: ["Boo!", "Meow!", "Woof!", "Moo!"], c: 0 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Hur många sidor har en vanlig tärning?", a: ["4", "6", "8", "10"], c: 1 },
+        en: { q: "How many sides does a standard die have?", a: ["4", "6", "8", "10"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilket verktyg i Minecraft hugger man ner träd snabbast med?", a: ["Spade", "Yxa", "Hacka", "Fiskespö"], c: 1 },
+        en: { q: "Which tool in Minecraft chops down trees the fastest?", a: ["Shovel", "Axe", "Pickaxe", "Fishing rod"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken färg får man om man blandar rött och vitt?", a: ["Grön", "Rosa", "Svart", "Blå"], c: 1 },
+        en: { q: "What color do you get when mixing red and white?", a: ["Green", "Pink", "Black", "Blue"], c: 1 }
+      },
+      // ==================== 20 NYA KORTA & RAPPA FRÅGOR ====================
+      // NATUR & VETENSKAP (6)
+      {
+        cat: "sci",
+        sv: { q: "Vilket ämne gör trädens blad gröna?", a: ["Klorofyll", "Kväve", "Kalcium", "Syre"], c: 0 },
+        en: { q: "What substance makes tree leaves green?", a: ["Chlorophyll", "Nitrogen", "Calcium", "Oxygen"], c: 0 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilket djur är känt som 'skogens konung' i Sverige?", a: ["Björn", "Älg", "Varg", "Rådjur"], c: 1 },
+        en: { q: "Which animal is nicknamed the 'King of the Forest' in Sweden?", a: ["Bear", "Moose", "Wolf", "Deer"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Hur många sidor har en kub?", a: ["4", "6", "8", "12"], c: 1 },
+        en: { q: "How many faces does a cube have?", a: ["4", "6", "8", "12"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vad kallas fruset vatten?", a: ["Ånga", "Is", "Dimma", "Dagg"], c: 1 },
+        en: { q: "What is frozen water called?", a: ["Steam", "Ice", "Fog", "Dew"], c: 1 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Vilken årstid faller löven av träden?", a: ["Vår", "Sommar", "Höst", "Vinter"], c: 2 },
+        en: { q: "In which season do leaves fall off trees?", a: ["Spring", "Summer", "Autumn", "Winter"], c: 2 }
+      },
+      {
+        cat: "sci",
+        sv: { q: "Hur många armar har en vanlig sjöstjärna oftast?", a: ["4", "5", "6", "8"], c: 1 },
+        en: { q: "How many arms does a common starfish usually have?", a: ["4", "5", "6", "8"], c: 1 }
+      },
+
+      // GEOGRAFI (5)
+      {
+        cat: "geo",
+        sv: { q: "Vad heter Frankrikes huvudstad?", a: ["Lyon", "Marseille", "Paris", "Nice"], c: 2 },
+        en: { q: "What is the capital of France?", a: ["Lyon", "Marseille", "Paris", "Nice"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilken är Sveriges tredje största stad?", a: ["Uppsala", "Malmö", "Västerås", "Örebro"], c: 1 },
+        en: { q: "What is Sweden's third largest city?", a: ["Uppsala", "Malmö", "Västerås", "Örebro"], c: 1 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilket land har en lönn-löv på sin flagga?", a: ["USA", "Kanada", "Australien", "Nya Zeeland"], c: 1 },
+        en: { q: "Which country has a maple leaf on its flag?", a: ["USA", "Canada", "Australia", "New Zealand"], c: 1 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilket land ligger direkt öster om Sverige?", a: ["Norge", "Danmark", "Finland", "Island"], c: 2 },
+        en: { q: "Which country lies directly east of Sweden?", a: ["Norway", "Denmark", "Finland", "Iceland"], c: 2 }
+      },
+      {
+        cat: "geo",
+        sv: { q: "Vilken världsdel ligger Sverige i?", a: ["Asien", "Europa", "Afrika", "Nordamerika"], c: 1 },
+        en: { q: "Which continent is Sweden located in?", a: ["Asia", "Europe", "Africa", "North America"], c: 1 }
+      },
+
+      // HISTORIA & VARDAG (4)
+      {
+        cat: "hist",
+        sv: { q: "Hur många minuter är det på en timme?", a: ["30", "45", "60", "100"], c: 2 },
+        en: { q: "How many minutes are in one hour?", a: ["30", "45", "60", "100"], c: 2 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vilken dag kommer efter torsdag?", a: ["Onsdag", "Fredag", "Lördag", "Söndag"], c: 1 },
+        en: { q: "Which day comes after Thursday?", a: ["Wednesday", "Friday", "Saturday", "Sunday"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vad kallar man 100 år?", a: ["Decennium", "Sekel", "Millennium", "Kvartal"], c: 1 },
+        en: { q: "What do you call a period of 100 years?", a: ["Decade", "Century", "Millennium", "Quarter"], c: 1 }
+      },
+      {
+        cat: "hist",
+        sv: { q: "Vilken svensk kung är avbildad på 1000-kronorssedeln?", a: ["Gustav Vasa", "Karl XII", "Gustav II Adolf", "Oscar II"], c: 0 },
+        en: { q: "Which historic figure is on the current Swedish 1,000 SEK note?", a: ["Dag Hammarskjöld", "Astrid Lindgren", "Ingmar Bergman", "Greta Garbo"], c: 0 }
+      },
+
+      // KULTUR, SPORT & GAMING (5)
+      {
+        cat: "pop",
+        sv: { q: "Vilken färg har Mario på sina hängselbyxor?", a: ["Röda", "Blå", "Gröna", "Gula"], c: 1 },
+        en: { q: "What color are Mario's overalls?", a: ["Red", "Blue", "Green", "Yellow"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Hur många hål spelar man normalt i en full golfrunda?", a: ["9", "12", "18", "24"], c: 2 },
+        en: { q: "How many holes are in a standard full round of golf?", a: ["9", "12", "18", "24"], c: 2 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vilken färg har en vanlig tennisboll oftast?", a: ["Blå", "Neongul / grön", "Röd", "Svart"], c: 1 },
+        en: { q: "What color is a standard tennis ball?", a: ["Blue", "Fluorescent yellow", "Red", "Black"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Vad heter världens mest kända gula mus-liknande Pokémon?", a: ["Eevee", "Pikachu", "Charmander", "Meowth"], c: 1 },
+        en: { q: "What is the name of the most famous yellow electric Pokémon?", a: ["Eevee", "Pikachu", "Charmander", "Meowth"], c: 1 }
+      },
+      {
+        cat: "pop",
+        sv: { q: "Hur många färger finns det klassiskt i en regnbåge?", a: ["5", "6", "7", "8"], c: 2 },
+        en: { q: "How many colors are classically in a rainbow?", a: ["5", "6", "7", "8"], c: 2 }
+      }
     ];
 
     /*************************************************************************
@@ -3378,8 +3639,8 @@
     }
 
     function updateSevenSegmentClock(secondsLeft) {
-      const clamped = Math.max(0, Math.min(15, secondsLeft));
-      const formatted = clamped.toFixed(1).padStart(4, '0'); // e.g., "15.0" or "04.7"
+      const clamped = Math.max(0, Math.min(30, secondsLeft));
+      const formatted = clamped.toFixed(1).padStart(4, '0'); // t.ex. "25.0" eller "04.7"
       const tensChar = formatted[0] === '0' ? ' ' : formatted[0];
       const onesChar = formatted[1];
       const tenthsChar = formatted[3];
@@ -3986,6 +4247,146 @@
     })();
 
     /*************************************************************************
+     * SCENLJUD & SLUMPADE LJUDEFFEKTER (UTAN SAKNADE FUNKTIONER)
+     *************************************************************************/
+    const STAGE_SFX = {
+  correct:  'ding-sound-effect_1.mp3',
+  wrong:    'boooop.mp3',
+  boom:     'explosion.mp3',
+  dq:     'kamek.mp3',
+  riser:    'dramatic-riser.mp3',
+  go:       'go.mp3',
+  bgNormal: 'quiz_timer.mp3',      // <--- Ändrat från 'quiz_musik.mp3'
+  bgFinal:  'bowser_theme.mp3'
+};
+    const STAGE_SFX_POOLS = {
+      lifeLost:   ['oof.mp3', 'crowd_ohh.mp3', 'sonic-rings-drop.mp3'],
+      eliminated: ['sad_trombone.mp3', 'downer_noise.mp3', 'dk_lose.mp3', 'fail_arcade.mp3'],
+      gameOver:   ['win.mp3', 'yay.mp3'],
+      bonusLife:  ['mario-1up.mp3', '01-power-up-mario.mp3', 'magic.mp3']
+    };
+
+    let riserAudio = null;
+    let riserStarted = false;
+    let bgMusicAudio = null;
+    let bgMusicMode = null; // 'normal' | 'final'
+
+    function pickRandomSfx(poolKey) {
+      const list = STAGE_SFX_POOLS[poolKey];
+      if (!list || list.length === 0) return null;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function playStageSfx(key, volume = 0.9, fallbackFn = null) {
+      if (typeof isMuted !== 'undefined' && isMuted) return;
+
+      const pool = STAGE_SFX_POOLS[key];
+      const src = pool && pool.length > 0
+        ? pool[Math.floor(Math.random() * pool.length)]
+        : STAGE_SFX[key];
+
+      if (!src) {
+        if (fallbackFn) fallbackFn();
+        return;
+      }
+
+      const a = new Audio(src);
+      a.volume = volume;
+      a.play().catch(() => {
+        if (fallbackFn) fallbackFn();
+      });
+    }
+
+    function startBgMusic(mode = 'normal') {
+  if (typeof isMuted !== 'undefined' && isMuted) return;
+  const track = mode === 'final' ? STAGE_SFX.bgFinal : STAGE_SFX.bgNormal; // <--- Använder quiz_timer.mp3
+      if (bgMusicAudio && bgMusicMode === mode) {
+        bgMusicAudio.volume = mode === 'final' ? 0.25 : 0.20;
+        bgMusicAudio.play().catch(() => {});
+        return;
+      }
+      stopBgMusic();
+      bgMusicMode = mode;
+      bgMusicAudio = new Audio(track);
+      bgMusicAudio.loop = true;
+      bgMusicAudio.volume = mode === 'final' ? 0.25 : 0.20;
+      bgMusicAudio.play().catch(() => {});
+    }
+
+    function duckBgMusic() {
+      if (bgMusicAudio) bgMusicAudio.volume = 0.06;
+    }
+
+    function restoreBgMusicVolume() {
+      if (bgMusicAudio) {
+        bgMusicAudio.volume = bgMusicMode === 'final' ? 0.25 : 0.20;
+      }
+    }
+
+    function stopBgMusic() {
+      if (bgMusicAudio) {
+        bgMusicAudio.pause();
+        bgMusicAudio.currentTime = 0;
+        bgMusicAudio = null;
+        bgMusicMode = null;
+      }
+    }
+
+   function pauseBgMusic() {
+  if (bgMusicAudio && !bgMusicAudio.paused) {
+    bgMusicAudio.pause();
+  }
+}
+
+function resetBgMusic(mode = 'normal') {
+  if (typeof isMuted !== 'undefined' && isMuted) return;
+  const track = mode === 'final' ? STAGE_SFX.bgFinal : STAGE_SFX.bgNormal;
+  if (!bgMusicAudio || bgMusicMode !== mode) {
+    stopBgMusic();
+    bgMusicMode = mode;
+    bgMusicAudio = new Audio(track);
+    bgMusicAudio.loop = true;
+    bgMusicAudio.volume = mode === 'final' ? 0.25 : 0.20;
+  }
+  bgMusicAudio.currentTime = 0; // Börjar om exakt från 0.0!
+  bgMusicAudio.play().catch(() => {});
+}
+
+function startDramaticRiser() {
+  if (riserStarted || (typeof isMuted !== 'undefined' && isMuted)) return;
+  riserStarted = true;
+  pauseBgMusic(); // <--- Pausar quiz_timer.mp3 helt vid sista 5 sekunderna!
+  const src = STAGE_SFX.riser;
+  if (!src) return;
+  if (!riserAudio) {
+    riserAudio = new Audio(src);
+    riserAudio.volume = 0.85;
+  }
+  riserAudio.currentTime = 0;
+  riserAudio.play().catch(() => {});
+}
+
+    function stopDramaticRiser() {
+      riserStarted = false;
+      if (riserAudio) {
+        riserAudio.pause();
+        riserAudio.currentTime = 0;
+      }
+    }
+
+    // Gör så att mute-knappen även tystar bakgrundsmusik & riser direkt
+    const _origToggleSound = toggleSound;
+    toggleSound = function () {
+      _origToggleSound();
+      if (isMuted) {
+        stopDramaticRiser();
+        if (bgMusicAudio) bgMusicAudio.pause();
+      } else if (gameState && gameState.active) {
+        startBgMusic(bgMusicMode || 'normal');
+      }
+    };
+
+    /*************************************************************************
      * 6. CORE GAMEPLAY LOOP & BOMB PASSING MECHANICS
      *************************************************************************/
     function startGame() {
@@ -4059,18 +4460,23 @@
     }
 
     function clearTimers() {
-      if (gameState.timerInterval) {
-        clearInterval(gameState.timerInterval);
-        gameState.timerInterval = null;
-      }
-      if (gameState.botTimeout) {
-        clearTimeout(gameState.botTimeout);
-        gameState.botTimeout = null;
-      }
-    }
+  if (gameState.timerInterval) {
+    clearInterval(gameState.timerInterval);
+    gameState.timerInterval = null;
+  }
+  if (gameState.botTimeout) {
+    clearTimeout(gameState.botTimeout);
+    gameState.botTimeout = null;
+  }
+  // Stoppa alltid spänningsljudet (dramatic-riser.mp3) här!
+  stopDramaticRiser();
+  // Återställ bakgrundsmusikens volym om den var sänkt under risern
+  restoreBgMusicVolume();
+}
 
     function quitToMenu() {
       clearTimers();
+      stopBgMusic();
       gameState.active = false;
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('gameOverScreen').classList.add('hidden');
@@ -4093,15 +4499,31 @@
     }
 
     function getNextQuestion() {
-      if (gameState.questionPool.length === 0) {
-        let refill = selectedCategory === 'all'
-          ? [...QUESTIONS_DB]
-          : QUESTIONS_DB.filter(q => q.cat === selectedCategory);
-        shuffleArray(refill);
-        gameState.questionPool = refill;
-      }
-      return gameState.questionPool.pop();
-    }
+  if (gameState.questionPool.length === 0) {
+    let refill = selectedCategory === 'all'
+      ? [...QUESTIONS_DB]
+      : QUESTIONS_DB.filter(q => q.cat === selectedCategory);
+    shuffleArray(refill);
+    gameState.questionPool = refill;
+  }
+
+  const raw = gameState.questionPool.pop();
+  // Skapa en kopia och blanda svarsordningen lika på SV och EN
+  const indices = [0, 1, 2, 3];
+  shuffleArray(indices);
+
+  const shuffleLang = (langObj) => ({
+    q: langObj.q,
+    a: indices.map(i => langObj.a[i]),
+    c: indices.indexOf(langObj.c)
+  });
+
+  return {
+    cat: raw.cat,
+    sv: shuffleLang(raw.sv),
+    en: shuffleLang(raw.en)
+  };
+}
 
     function renderPlayersHUD() {
       const grid = document.getElementById('playersGrid');
@@ -4121,14 +4543,22 @@
         const isCurrent = idx === gameState.currentPlayerIndex && p.lives > 0;
         const isDead = p.lives <= 0;
 
-        let heartsHTML = '';
-        for (let h = 0; h < 4; h++) {
-          if (h < p.lives) {
-            heartsHTML += `<span class="text-sm sm:text-base drop-shadow">❤️</span>`;
-          } else {
-            heartsHTML += `<span class="text-sm sm:text-base opacity-25 grayscale">🖤</span>`;
-          }
-        }
+        const maxHearts = Math.max(
+  typeof configuredStartingLives !== 'undefined' ? configuredStartingLives : 4,
+  p.lives
+);
+
+        let heartsHtml = '';
+        
+        for (let h = 0; h < maxHearts; h++) {
+  if (h < p.lives) {
+    heartsHtml += '<span class="text-sm sm:text-base drop-shadow">❤️</span>';
+  } else if (p.justLostHeartIdx === h) {
+    heartsHtml += '<span class="text-sm sm:text-base heart-losing">❤️</span>';
+  } else {
+    heartsHtml += '<span class="text-sm sm:text-base opacity-25 grayscale">🖤</span>';
+  }
+}
 
         const card = document.createElement('div');
         card.className = `player-card rounded-2xl bg-slate-900/90 border-2 border-slate-800 p-3 flex flex-col justify-between relative ${isCurrent ? 'active-turn' : ''} ${isDead ? 'eliminated' : ''}`;
@@ -4141,7 +4571,7 @@
             ${isCurrent ? `<span class="text-base animate-bounce shrink-0" title="Bomb">💣</span>` : `<span class="text-[11px] font-bold text-slate-400 shrink-0">✓ ${p.score}</span>`}
           </div>
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-0.5">${heartsHTML}</div>
+            <div class="flex items-center gap-0.5">${heartsHtml}</div>
             ${isDead ? `<span class="text-[10px] font-black text-red-400 uppercase">${t.eliminatedTag}</span>` : ''}
           </div>
         `;
@@ -4163,19 +4593,9 @@
       updateSevenSegmentClock(15.0);
       renderPlayersHUD();
 
-      const activePlayer = gameState.players[gameState.currentPlayerIndex];
       const overlay = document.getElementById('turnIntermissionOverlay');
-
-      // In local multiplayer (Pass & Play), show a quick "Pass device to Player X" pause between human players
-      if (selectedMode === 'multi' && requirePassIntermission && !activePlayer.isBot) {
-        document.getElementById('intermissionPlayerName').textContent = `${activePlayer.avatar} ${activePlayer.name}`;
-        overlay.classList.remove('hidden');
-        setAnswerButtonsDisabled(true);
-        return;
-      }
-
-      overlay.classList.add('hidden');
-      beginQuestionAndTimer();
+if (overlay) overlay.classList.add('hidden');
+beginQuestionAndTimer();
     }
 
     function confirmPassReady() {
@@ -4222,15 +4642,20 @@
         updateSevenSegmentClock(remaining);
 
         const wholeSec = Math.ceil(remaining);
-        if (wholeSec < gameState.lastTickWhole && wholeSec > 0) {
-          gameState.lastTickWhole = wholeSec;
-          playTickSound(wholeSec <= 5);
-        }
+if (wholeSec < gameState.lastTickWhole && wholeSec > 0) {
+  gameState.lastTickWhole = wholeSec;
+  playTickSound(wholeSec <= 5);
+}
 
-        if (remaining <= 0) {
-          clearTimers();
-          handleBombExplosion(true);
-        }
+// <--- Lägg till dessa 3 rader här:
+if (remaining <= 5.0 && remaining > 0) {
+  startDramaticRiser();
+}
+
+if (remaining <= 0) {
+  clearTimers();
+  handleBombExplosion(true);
+}
       }, 60);
     }
 
@@ -4354,6 +4779,66 @@
       }
     }
 
+    function showStageStatusModal(player, isEliminated, onContinue) {
+        const modal = document.getElementById('stage-status-modal');
+        const card = document.getElementById('stage-status-card');
+        const icon = document.getElementById('stage-status-icon');
+        const badge = document.getElementById('stage-status-badge');
+        const title = document.getElementById('stage-status-title');
+        const msg = document.getElementById('stage-status-msg');
+        const btn = document.getElementById('stage-status-btn');
+        const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+
+        if (!modal) { onContinue(); return; }
+
+        if (isEliminated) {
+          playStageSfx('eliminated', 0.95);
+          card.style.borderColor = '#ef4444';
+          card.style.boxShadow = '0 0 70px rgba(239, 68, 68, 0.7)';
+          icon.textContent = '🚨💀';
+          badge.style.background = '#ef4444';
+          badge.style.color = '#ffffff';
+          badge.textContent = isEn ? 'ELIMINATED' : 'UTSLAGEN';
+          title.textContent = `${player.avatar} ${player.name}`;
+          msg.style.color = '#fca5a5';
+          msg.textContent = isEn
+            ? 'LEAVE THE STAGE IMMEDIATELY!'
+            : 'LÄMNA SCENEN OMEDELBART!';
+        } else {
+          playStageSfx('lifeLost', 0.9);
+          card.style.borderColor = '#f59e0b';
+          card.style.boxShadow = '0 0 55px rgba(245, 158, 11, 0.45)';
+          icon.textContent = '💥❤️';
+          badge.style.background = '#f59e0b';
+          badge.style.color = '#000000';
+          badge.textContent = isEn ? '-1 LIFE LOST' : '-1 LIV FÖRLORAT';
+          title.textContent = `${player.avatar} ${player.name}`;
+          msg.style.color = '#fde047';
+          msg.textContent = isEn
+            ? `${player.lives} ${player.lives === 1 ? 'life' : 'lives'} remaining — stay sharp!`
+            : `${player.lives} liv kvar — skärp dig inför nästa bomb!`;
+        }
+
+        btn.textContent = isEn ? '▶ CONTINUE (SPACE / ENTER)' : '▶ FORTSÄTT (SPACE / ENTER)';
+        modal.style.display = 'flex';
+
+        const finish = () => {
+          document.removeEventListener('keydown', keyHandler);
+          modal.style.display = 'none';
+          onContinue();
+        };
+
+        const keyHandler = (e) => {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            finish();
+          }
+        };
+
+        btn.onclick = finish;
+        document.addEventListener('keydown', keyHandler);
+      }
+
     function handleBombExplosion(isTimeout) {
       gameState.inputLocked = true;
       clearTimers();
@@ -4371,41 +4856,55 @@
       }
       document.getElementById('feedbackText').className = 'text-sm sm:text-base font-black tracking-wide text-red-400';
 
-      // Deduct 1 life
-      activePlayer.lives = Math.max(0, activePlayer.lives - 1);
+      // Spara indexet på det hjärta som precis förlorades
+activePlayer.lives = Math.max(0, activePlayer.lives - 1);
+activePlayer.justLostHeartIdx = activePlayer.lives; // t.ex. gick från 3 -> 2, så hjärta index 2 blinkar
+
+// Rensa markeringen efter att animationen (0.8s) är klar så det slocknar helt
+setTimeout(() => {
+  delete activePlayer.justLostHeartIdx;
+  if (typeof renderPlayersHUD === 'function') renderPlayersHUD();
+}, 850);
       if (selectedMode === 'solo') {
         gameState.soloStreak = 0;
       }
+      
 
       // Visual & Audio Explosion
       playExplosionSound();
       triggerExplosionVisuals();
       renderPlayersHUD();
 
-      setTimeout(() => {
-        if (!gameState.active) return;
+      setTimeout(function () {
+          if (!gameState.active) return;
 
-        // Check win / game over conditions
-        if (selectedMode === 'solo') {
-          if (activePlayer.lives <= 0) {
-            endGame();
-            return;
+          if (selectedMode === 'solo') {
+            if (activePlayer.lives <= 0) {
+              endGame();
+              return;
+            }
+            runNextBombSpawnCountdown(function () {
+              if (gameState.active) prepareTurn(false);
+            });
+          } else {
+            const alivePlayers = gameState.players.filter(function (p) { return p.lives > 0; });
+            const isEliminated = activePlayer.lives <= 0;
+
+            showStageStatusModal(activePlayer, isEliminated, function () {
+              if (!gameState.active) return;
+              if (alivePlayers.length <= 1) {
+                endGame();
+                return;
+              }
+              if (isEliminated) {
+                advanceToNextAlivePlayer();
+              }
+              runNextBombSpawnCountdown(function () {
+                if (gameState.active) prepareTurn(true);
+              });
+            });
           }
-          // Solo continues with next question
-          prepareTurn(false);
-        } else {
-          const alivePlayers = gameState.players.filter(p => p.lives > 0);
-          if (alivePlayers.length <= 1) {
-            endGame();
-            return;
-          }
-          // If active player still has lives, they keep the bomb or pass if eliminated
-          if (activePlayer.lives <= 0) {
-            advanceToNextAlivePlayer();
-          }
-          prepareTurn(true);
-        }
-      }, 1450);
+        }, 900);
     }
 
     function triggerExplosionVisuals() {
@@ -4445,7 +4944,8 @@
     function endGame() {
       clearTimers();
       gameState.active = false;
-      playVictorySound();
+      stopBgMusic();
+playStageSfx('gameOver', 0.95, playVictorySound);
 
       const t = UI_TEXT[currentLang];
       document.getElementById('gameScreen').classList.add('hidden');
@@ -5300,7 +5800,11 @@ window.addEventListener('DOMContentLoaded', () => {
           _origStartGame.apply(this, arguments);
           if (typeof clearTimers === 'function') clearTimers();
           gameState.inputLocked = true;
-          updateSevenSegmentClock(15.0);
+          updateSevenSegmentClock(
+            typeof rollNewBombDurationSeconds === 'function'
+              ? rollNewBombDurationSeconds()
+              : 15.0
+          );
 
           // 3. Kör 3-2-1-KÖR! och starta därefter första rundan på riktigt
           runPreGameCountdown(function () {
@@ -5369,27 +5873,6 @@ window.addEventListener('DOMContentLoaded', () => {
       });
     };
 
-    // Hoppa över "Skicka enheten"-pausen när spelarna har egna tangenter ('split') eller egna dosor ('buzzers')
-    const _origPrepareTurn = prepareTurn;
-    prepareTurn = function (requirePassIntermission) {
-      const skipPause = (selectedMode === 'multi' && (multiKeyMode === 'split' || multiKeyMode === 'buzzers'));
-      _origPrepareTurn(skipPause ? false : requirePassIntermission);
-
-      if (selectedMode === 'multi' && gameState.active) {
-        const idx = gameState.currentPlayerIndex;
-        const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-        let ctrlBadge = '1-4 / A-D';
-        if (multiKeyMode === 'split') {
-          ctrlBadge = PLAYER_KEY_MAPS[idx].label;
-        } else if (multiKeyMode === 'buzzers') {
-          ctrlBadge = isEn ? `🚨 Buzz/Scene It Pad #${idx + 1}` : `🚨 Dosa #${idx + 1} (Färgknappar)`;
-        }
-        const banner = document.getElementById('turnBannerText');
-        if (banner) {
-          banner.textContent += ` [${ctrlBadge}]`;
-        }
-      }
-    };
 
     // Hantera tangentbord i Multiplayer ('same' = kö, 'split' = egna tangenter per spelare)
     document.addEventListener('keydown', function (e) {
@@ -5528,11 +6011,13 @@ window.addEventListener('DOMContentLoaded', () => {
       const _origStartForAc = window.startGame;
       if (typeof _origStartForAc === 'function') {
         window.startGame = function () {
-          window.__ignoreAntiCheatBlurUntil = performance.now() + 2500;
-          isNewBombSpawn = true;
-          gameState.timeLeft = 15.0;
-          return _origStartForAc.apply(this, arguments);
-        };
+        window.__ignoreAntiCheatBlurUntil = performance.now() + 2500;
+        isNewBombSpawn = true;
+        gameState.timeLeft = typeof rollNewBombDurationSeconds === 'function'
+          ? rollNewBombDurationSeconds()
+          : 15.0;
+        return _origStartForAc.apply(this, arguments);
+      };
       }
 
       window.addEventListener('blur', function (e) {
@@ -5646,8 +6131,11 @@ window.addEventListener('DOMContentLoaded', () => {
         gameState.inputLocked = false;
 
         if (isNewBombSpawn || gameState.timeLeft <= 0.1) {
-          gameState.timeLeft = 15.0;
-          gameState.lastTickWhole = 15;
+          const nextDur = typeof rollNewBombDurationSeconds === 'function'
+            ? rollNewBombDurationSeconds()
+            : 15.0;
+          gameState.timeLeft = nextDur;
+          gameState.lastTickWhole = Math.ceil(nextDur);
         } else {
           // Behåll föregående spelares exakta kvarvarande tid!
           gameState.lastTickWhole = Math.ceil(gameState.timeLeft);
@@ -5656,18 +6144,6 @@ window.addEventListener('DOMContentLoaded', () => {
         updateSevenSegmentClock(gameState.timeLeft);
         renderPlayersHUD();
 
-        const activePlayer = gameState.players[gameState.currentPlayerIndex];
-        const overlay = document.getElementById('turnIntermissionOverlay');
-        const skipPause = (selectedMode === 'multi' && typeof multiKeyMode !== 'undefined' && multiKeyMode === 'split');
-
-        if (selectedMode === 'multi' && requirePassIntermission && !skipPause && activePlayer && !activePlayer.isBot) {
-          document.getElementById('intermissionPlayerName').textContent = `${activePlayer.avatar} ${activePlayer.name}`;
-          overlay.classList.remove('hidden');
-          setAnswerButtonsDisabled(true);
-          return;
-        }
-
-        overlay.classList.add('hidden');
         beginQuestionAndTimer();
       };
 
@@ -5678,6 +6154,14 @@ window.addEventListener('DOMContentLoaded', () => {
         gameState.currentQuestion = getNextQuestion();
         gameState.inputLocked = false;
         questionShownTimestamp = performance.now();
+        const aliveNow = gameState.players.filter(p => p.lives > 0);
+const isSuddenDeath = aliveNow.length === 2 && aliveNow.every(p => p.lives === 1);
+
+if (isNewBombSpawn) {
+  resetBgMusic(isSuddenDeath ? 'final' : 'normal'); // Ny bomb = starta om quiz_timer.mp3 från 0.0
+} else if (gameState.timeLeft > 5.0) {
+  startBgMusic(isSuddenDeath ? 'final' : 'normal'); // Passad bomb (>5s kvar) = fortsätt där den var
+}
 
         // Använd 15.0 om det är en ny bomb, annars fortsätt exakt från gameState.timeLeft!
         const startSeconds = isNewBombSpawn ? 15.0 : Math.max(0.2, gameState.timeLeft);
@@ -5732,10 +6216,14 @@ window.addEventListener('DOMContentLoaded', () => {
             playTickSound(wholeSec <= 5);
           }
 
-          if (remaining <= 0) {
-            clearTimers();
-            handleBombExplosion(true);
-          }
+          if (remaining <= 5.0 && remaining > 0) {
+  startDramaticRiser(); // Pausar quiz_timer.mp3 och spelar dramatic-riser.mp3
+}
+
+if (remaining <= 0) {
+  clearTimers();        // Stoppar risern automatiskt
+  handleBombExplosion(true); // Spelar explosion.mp3 ("PANG!")
+}
         }, 50);
       };
 
@@ -5787,7 +6275,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
           const btn = document.getElementById(`ansBtn${choiceIndex}`);
           if (btn) btn.classList.add('correct');
-          playCorrectPassSound();
+          playStageSfx('correct', 0.9, playCorrectPassSound);
 
           activePlayer.score++;
           const fb = document.getElementById('feedbackText');
@@ -5829,7 +6317,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         // --- FEL SVAR: Röd skärmblixt + röd timerblixt + "BÖÖÖÖP" + ladda nästa fråga direkt ---
-        playLongWrongBoopSound();
+        playStageSfx('wrong', 0.95, playLongWrongBoopSound);
         triggerWrongAnswerRedFlash();
 
         const fb = document.getElementById('feedbackText');
@@ -5877,7 +6365,9 @@ window.addEventListener('DOMContentLoaded', () => {
           if (sec <= 0) {
             overlay.style.display = 'none';
             isNewBombSpawn = true;
-            gameState.timeLeft = 15.0;
+            gameState.timeLeft = typeof rollNewBombDurationSeconds === 'function'
+              ? rollNewBombDurationSeconds()
+              : 15.0;
             onSpawned();
             return;
           }
@@ -5892,7 +6382,7 @@ window.addEventListener('DOMContentLoaded', () => {
         tickSpawn();
       }
 
-      // 8. När bomben når 0.0: "💥 PANG!", dra 1 liv och spawna en ny 15s-bomb
+      // 8. När bomben når 0.0: "💥 PANG!", dra 1 liv och visa rutan/ljudet ENDAST vid eliminering
       handleBombExplosion = function (isTimeout) {
         gameState.inputLocked = true;
         clearTimers();
@@ -5913,12 +6403,20 @@ window.addEventListener('DOMContentLoaded', () => {
           fb.className = 'text-base sm:text-lg font-black tracking-wide text-red-400';
         }
 
+        // Spara indexet på det hjärta som precis förlorades så det blinkar
         activePlayer.lives = Math.max(0, activePlayer.lives - 1);
+        activePlayer.justLostHeartIdx = activePlayer.lives;
+
+        setTimeout(() => {
+          delete activePlayer.justLostHeartIdx;
+          if (typeof renderPlayersHUD === 'function') renderPlayersHUD();
+        }, 850);
+
         if (selectedMode === 'solo') {
           gameState.soloStreak = 0;
         }
 
-        playExplosionSound();
+        playStageSfx('boom', 1.0, playExplosionSound);
         triggerExplosionVisuals();
         renderPlayersHUD();
 
@@ -5935,16 +6433,28 @@ window.addEventListener('DOMContentLoaded', () => {
             });
           } else {
             const alivePlayers = gameState.players.filter(function (p) { return p.lives > 0; });
-            if (alivePlayers.length <= 1) {
-              endGame();
-              return;
+            const isEliminated = activePlayer.lives <= 0;
+
+            if (isEliminated) {
+              // Visa rutan OCH spela elimineringsljudet ENDAST när spelaren är ute
+              showStageStatusModal(activePlayer, true, function () {
+                if (!gameState.active) return;
+                if (alivePlayers.length <= 1) {
+                  endGame();
+                  return;
+                }
+                advanceToNextAlivePlayer();
+                runNextBombSpawnCountdown(function () {
+                  if (gameState.active) prepareTurn(true);
+                });
+              });
+            } else {
+              // Bara tappat liv (inte eliminerad) -> ingen ruta, spela bara lifeLost-ljud och fortsätt
+              playStageSfx('lifeLost', 0.9);
+              runNextBombSpawnCountdown(function () {
+                if (gameState.active) prepareTurn(true);
+              });
             }
-            if (activePlayer.lives <= 0) {
-              advanceToNextAlivePlayer();
-            }
-            runNextBombSpawnCountdown(function () {
-              if (gameState.active) prepareTurn(true);
-            });
           }
         }, 1250);
       };
@@ -5954,6 +6464,7 @@ window.addEventListener('DOMContentLoaded', () => {
         gameState.inputLocked = true;
         player.lives = 0;
         player.disqualifiedSpam = true;
+        playStageSfx('dq', 0.95, playLongWrongBoopSound);
 
         const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
         const fb = document.getElementById('feedbackText');
@@ -6122,12 +6633,14 @@ window.addEventListener('DOMContentLoaded', () => {
           const container = heartSpans[0].parentElement;
           let heartsHtml = '';
           for (let h = 0; h < maxHearts; h++) {
-            if (h < p.lives) {
-              heartsHtml += '<span class="text-sm sm:text-base drop-shadow">❤️</span>';
-            } else {
-              heartsHtml += '<span class="text-sm sm:text-base opacity-25 grayscale">🖤</span>';
-            }
-          }
+  if (h < p.lives) {
+    heartsHtml += '<span class="text-sm sm:text-base drop-shadow">❤️</span>';
+  } else if (p.justLostHeartIdx === h) {
+    heartsHtml += '<span class="text-sm sm:text-base heart-losing">❤️</span>';
+  } else {
+    heartsHtml += '<span class="text-sm sm:text-base opacity-25 grayscale">🖤</span>';
+  }
+}
           container.innerHTML = heartsHtml;
         }
       });
@@ -6428,5 +6941,23 @@ window.addEventListener('DOMContentLoaded', () => {
     // Boot application
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
+  <!-- SCEN-RUTA: Tappat liv / Utslagen ("Lämna scenen omedelbart!") -->
+<div id="stage-status-modal" style="display:none; position:fixed; inset:0; z-index:99994; background:rgba(6, 9, 25, 0.94); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:24px; text-align:center;">
+  <div id="stage-status-card" style="max-width:680px; width:100%; background:#1e1b2e; border:5px solid #ef4444; border-radius:24px; padding:36px 28px; box-shadow:0 0 60px rgba(239, 68, 68, 0.55);">
+    <div id="stage-status-icon" style="font-size:78px; line-height:1; margin-bottom:12px;">💥</div>
+    <div id="stage-status-badge" style="display:inline-block; background:#ef4444; color:#000; font-weight:900; font-size:15px; letter-spacing:2px; padding:6px 16px; border-radius:999px; margin-bottom:14px; text-transform:uppercase;">
+      UTSLAGEN
+    </div>
+    <h2 id="stage-status-title" style="margin:0 0 12px; font-size:clamp(28px, 4.5vw, 44px); font-weight:900; color:#ffffff;">
+      Spelare 1
+    </h2>
+    <p id="stage-status-msg" style="margin:0 0 26px; font-size:clamp(18px, 2.6vw, 26px); font-weight:800; color:#fbbf24; line-height:1.35;">
+      LÄMNA SCENEN OMEDELBART!
+    </p>
+    <button id="stage-status-btn" style="padding:14px 36px; border-radius:14px; border:none; background:linear-gradient(135deg, #22c55e, #16a34a); color:#052e16; font-weight:900; font-size:18px; cursor:pointer;">
+      ▶ FORTSÄTT (SPACE / ENTER)
+    </button>
+  </div>
+</div>
 </body>
 </html>
