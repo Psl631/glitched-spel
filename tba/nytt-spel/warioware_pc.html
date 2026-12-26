@@ -1628,6 +1628,7 @@ window.addEventListener('DOMContentLoaded', checkSystemClock);
       title: 'Äldre dator / hårdvara',
       msg: 'Datorn ser ut att vara äldre än 2023 (CPU: ' + (cores || '?') + ' kärnor, RAM: ~' + ram + ' GB' + (gpuName ? ', GPU: ' + gpuName : '') + '). Spelet kan lagga vid tunga bossar och videor.'
     });
+    return;
   }
 
   showRiskWarnings(warnings);
