@@ -1628,6 +1628,7 @@ window.addEventListener('DOMContentLoaded', checkSystemClock);
       title: 'Äldre dator / hårdvara',
       msg: 'Datorn ser ut att vara äldre än 2023 (CPU: ' + (cores || '?') + ' kärnor, RAM: ~' + ram + ' GB' + (gpuName ? ', GPU: ' + gpuName : '') + '). Spelet kan lagga vid tunga bossar och videor.'
     });
+    return;
   }
 
   showRiskWarnings(warnings);
@@ -1853,8 +1854,16 @@ window.addEventListener('DOMContentLoaded', checkSystemClock);
 </label>
 
         <label class="setting-row">
-          <span>📖 Mario Party-regler + 3-2-1 nedräkning (Nybörjare)</span>
-          <input type="checkbox" id="set-tutorial-countdown">
+          <span>🎮 Spelläge (Classic = med liv / Casual = oändligt)</span>
+          <select id="set-game-mode">
+            <option value="classic" selected>❤️ Classic (klara så många spel innan liven tar slut)</option>
+            <option value="casual">☕ Casual (klara så många spel det går)</option>
+          </select>
+        </label>
+
+        <label class="setting-row" style="opacity:0.78;">
+          <span>📖 Mario Party-regler + 3-2-1 nedräkning (Alltid PÅ)</span>
+          <input type="checkbox" id="set-tutorial-countdown" checked disabled>
         </label>
 
         <label class="setting-row">
@@ -1866,6 +1875,19 @@ window.addEventListener('DOMContentLoaded', checkSystemClock);
           <span>📺 Stream-Safe-läge (Muta copyright-musik för Twitch/YouTube)</span>
           <input type="checkbox" id="set-stream-safe">
         </label>
+
+        <label class="setting-row">
+  <span>🎮 Handkontroll-profil (filtrerar spel automatiskt)</span>
+  <select id="set-controller-profile" onchange="SETTINGS.controllerProfile=this.value; localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS));">
+    <option value="all">Alla spel (Standard)</option>
+    <option value="nes_snes">NES / SNES-dosa (Bara styrkors)</option>
+    <option value="ps1_dpad">PS1-dosa (Utan spakar)</option>
+    <option value="gc_ps1_analog">GameCube / PS1 DualShock (Med spakar)</option>
+    <option value="wii">Wii Remote / Nunchuk</option>
+    <option value="switch">Switch Joy-Con / Pro Controller</option>
+    <option value="modern">PS4 / PS5 / Xbox-dosa</option>
+  </select>
+</label>
 
         <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2305,6 +2327,7 @@ function playMicroOnce(file, volume = 0.85) {
   let lastClickMs = 0;
   let clickDiffs = [];
   let robotClicks = 0;
+  let fastAutoClicks = 0;
   let mouseDownSince = 0;
 
   window.addEventListener('mousedown', () => {
@@ -2313,22 +2336,27 @@ function playMicroOnce(file, volume = 0.85) {
 
     mouseDownSince = performance.now();
 
-    // Autoklicker-koll
+    // Autoklicker-koll (triggar vid 5 upprepningar!)
     const now = performance.now();
     const delta = now - lastClickMs;
     lastClickMs = now;
 
     if (delta > 0 && delta < 35) {
-      triggerAntiCheat('AUTOCLICKER', 'AUTOKLICKER UPPTÄCKT!', `Omänsklig klickhastighet (${Math.round(delta)} ms mellan klick). Ditt makro har spärrats av Kamek!`);
-      return;
+      fastAutoClicks++;
+      if (fastAutoClicks >= 5) {
+        triggerAntiCheat('AUTOCLICKER', 'AUTOKLICKER UPPTÄCKT!', `5 omänskligt snabba klick i rad (${Math.round(delta)} ms mellan klick). Ditt makro har spärrats av Kamek!`);
+        return;
+      }
+    } else {
+      fastAutoClicks = 0;
     }
 
     if (clickDiffs.length > 0) {
       const prev = clickDiffs[clickDiffs.length - 1];
       if (Math.abs(delta - prev) < 1.2) {
         robotClicks++;
-        if (robotClicks >= 4) {
-          triggerAntiCheat('MACRO_RHYTHM', 'MAKRO-RYTM UPPTÄCKT!', 'Exakt samma millisekund-intervall flera gånger i rad. Ingen människa klickar så där!');
+        if (robotClicks >= 5) {
+          triggerAntiCheat('MACRO_RHYTHM', 'AUTOKLICK / MAKRO UPPTÄCKT!', '5 klick i rad med exakt samma millisekund-intervall. Ingen människa klickar så där!');
           return;
         }
       } else {
@@ -2361,7 +2389,9 @@ function playMicroOnce(file, volume = 0.85) {
   const BANNED_USB_KEYWORDS = ['cronus', 'xim', 'titan', 'vjoy', 'virtual', 'macro', 'turbo', 'strikepack', 'brook'];
   const gpPrevPressed = {};
   const gpLastPressMs = {};
+  const gpPressDeltas = {};
   const gpTurboStrikes = {};
+  const gpRobotStrikes = {};
 
   function scanGamepadsAntiCheat() {
     if (!navigator.getGamepads) return;
@@ -2372,8 +2402,11 @@ function playMicroOnce(file, volume = 0.85) {
       const gp = gps[i];
       if (!gp) continue;
 
-      // Otillåten USB-enhet
       const idLow = (gp.id || '').toLowerCase();
+      if (idLow.includes('turbo')) {
+        triggerAntiCheat('TURBO_CONTROLLER', 'TURBO-DOSA UPPTÄCKT!', 'Handkontrollen behöver kopplas ur pga turbo knapp');
+        return;
+      }
       if (BANNED_USB_KEYWORDS.some(k => idLow.includes(k))) {
         triggerAntiCheat('BANNED_USB', 'OTILLÅTEN USB-ENHET UPPTÄCKT!', `Enheten "${gp.id}" är bannlyst i LAN-turneringar. Koppla ur den omedelbart!`);
         return;
@@ -2381,7 +2414,6 @@ function playMicroOnce(file, volume = 0.85) {
 
       if (!inActiveRun()) continue;
 
-      // Kolla knapptryck (AFK + Turbo-dosa)
       const prev = gpPrevPressed[i] || [];
       const curr = gp.buttons.map(b => b.pressed);
 
@@ -2392,20 +2424,39 @@ function playMicroOnce(file, volume = 0.85) {
           const delta = now - (gpLastPressMs[key] || 0);
           gpLastPressMs[key] = now;
 
-          if (delta > 0 && delta < 48) {
+          // 1. Snabbt turbo-intervall (under 135 ms = > ~7.5 tryck/sek)
+          if (delta > 0 && delta < 135) {
             gpTurboStrikes[key] = (gpTurboStrikes[key] || 0) + 1;
-            if (gpTurboStrikes[key] >= 4) {
-              triggerAntiCheat('TURBO_CONTROLLER', 'TURBO-DOSA UPPTÄCKT!', `Knapp #${b} på din USB-dosa spammas snabbare än mänskligt möjligt (${Math.round(delta)} ms). Stäng av Turbo-läget!`);
+            if (gpTurboStrikes[key] >= 5) {
+              triggerAntiCheat('TURBO_CONTROLLER', 'TURBO-DOSA UPPTÄCKT!', 'Handkontrollen behöver kopplas ur pga turbo knapp');
               return;
             }
           } else {
             gpTurboStrikes[key] = 0;
           }
+
+          // 2. Maskinmässig turbo-rytm (exakt samma ms-intervall 5 ggr i rad, även långsam turbo!)
+          const prevDelta = gpPressDeltas[key] || 0;
+          if (delta > 0 && delta < 300 && Math.abs(delta - prevDelta) < 22) {
+            gpRobotStrikes[key] = (gpRobotStrikes[key] || 0) + 1;
+            if (gpRobotStrikes[key] >= 5) {
+              triggerAntiCheat('TURBO_CONTROLLER', 'TURBO-DOSA UPPTÄCKT!', 'Handkontrollen behöver kopplas ur pga turbo knapp');
+              return;
+            }
+          } else {
+            gpRobotStrikes[key] = 0;
+          }
+          gpPressDeltas[key] = delta;
         }
       }
       gpPrevPressed[i] = curr;
     }
   }
+
+  // Skanna handkontroller oftare (var 20:e ms istället för 100 ms) så inga turbo-tryck missas!
+  setInterval(() => {
+    if (!acLocked) scanGamepadsAntiCheat();
+  }, 20);
 
   // 8. LÖPANDE ÖVERVAKNINGSLOOP (Hållna knappar, AFK & USB-dosor)
   setInterval(() => {
@@ -2430,7 +2481,7 @@ function playMicroOnce(file, volume = 0.85) {
 
     // Tillåt att man håller inne rörelsetangenter i spel där man springer, kör bil eller går runt i Stolleken
     const allowHoldMoveKeys = currentGame && [
-  'trainTransfer', 'mario1_1', 'destroySpeaker', 'topDownElimination', 'parking', 'sonicRingArena', 'mario64Slide', 'parkingPay', 'crashBoulder', 'carRadioCheckpoint', 'neonOverlordBoss', 'spaceGauntlet', 'boomboxFreezeRun',
+  'trainTransfer', 'mario1_1', 'destroySpeaker', 'topDownElimination', 'bankLaserMaze', 'parking', 'sonicRingArena', 'mario64Slide', 'parkingPay', 'crashBoulder', 'carRadioCheckpoint', 'neonOverlordBoss', 'spaceGauntlet', 'boomboxFreezeRun',
   'policeChase', 'boomboxAssault', 'musicalChairs', 'lanSeat', 'heistStealth', 'balloonBattle', 'kamekBowserSurvive',  'levelCrossing'
 ].includes(currentGame.id);
 
@@ -2446,8 +2497,8 @@ function playMicroOnce(file, volume = 0.85) {
 
     // Musknapp nedtryckt > 4.5 sekunder (undantag för Toads elstängsel, Alarm Kaos & Tågbytet)
     const allowHoldMouse = currentGame && (
-  currentGame.id === 'toadFence' || currentGame.id === 'spaceGauntlet' || currentGame.id === 'boomboxFreezeRun' ||
-  currentGame.id === 'trainTransfer' || currentGame.id === 'carRadioCheckpoint' || currentGame.id === 'scratchTicket' ||
+  currentGame.id === 'toadFence' || currentGame.id === 'spaceGauntlet' || currentGame.id === 'boomboxFreezeRun' || currentGame.id === 'bossKingBoo' || currentGame.id === 'sortBalls' ||
+  currentGame.id === 'trainTransfer' || currentGame.id === 'carRadioCheckpoint' || currentGame.id === 'scratchTicket' || currentGame.id === 'paintSwedenFlag' ||
   currentGame.id === 'rotaryPhone' || currentGame.id === 'balloonCourse' || currentGame.id === 'levelCrossing' || currentGame.id === 'parkingPay' || currentGame.id === 'neonOverlordBoss' ||
   (currentGame.id === 'alarmKaos' && (currentGame.mode === 'drag' || currentGame.mode === 'throwClock'))
 );
@@ -2922,7 +2973,8 @@ let SETTINGS = Object.assign({
   startLives: 4,
   startSpeed: 1.0,
   alarmChance: 0.30,
-  tutorialCountdown: false,
+  tutorialCountdown: true, // Alltid PÅ!
+  gameMode: 'classic',     // 'classic' (med liv) | 'casual' (oändliga spel)
   bossEvery: 6,
   difficulty: 'medium',
   streamSafe: false,
@@ -2934,7 +2986,6 @@ let SETTINGS = Object.assign({
   antiCheat: true,
   allowLuck: true
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
-
 const DIFFICULTY_PROFILES = {
   easy: {
     id: 'easy',
@@ -3012,8 +3063,13 @@ const GAME_TAGS = {
   destroySpeaker:     { diff: 'hard',   tags: ['skjuta', 'arkad'] },
   boomboxAssault:     { diff: 'hard',   tags: ['skjuta', 'arkad'] },
   protectToad: { diff: 'hard', tags: ['skjuta'] },
+  sortBalls:        { diff: 'medium', tags: ['pussel', 'arkad'] },
+friendOrFoeShoot: { diff: 'medium', tags: ['skjuta'] },
+quickTargetScore: { diff: 'medium', tags: ['skjuta', 'arkad'] },
+  rebusVector: { diff: 'medium', tags: ['pussel', 'matte'] },
   kamekBowserSurvive: { diff: 'hard',   tags: ['skjuta', 'arkad'] },
   biathlon: { diff: 'hard', tags: ['skjuta'] },
+  paintSwedenFlag: { diff: 'medium', tags: ['pussel', 'arkad'] },
   mario64Slide: { diff: 'hard', tags: ['arkad'] },
 
   // ===== 🍀 TUR (RNG) =====
@@ -3039,6 +3095,7 @@ const GAME_TAGS = {
 
   // ===== 💻 DATOR, WEBB & LJUD =====
   popups:             { diff: 'easy',   tags: ['dator'] },
+  airBombDrop: { diff: 'medium', tags: ['skjuta', 'arkad'] },
   scroll:             { diff: 'medium', tags: ['dator'] },
   sonicRingArena: { diff: 'hard', tags: ['arkad', 'skjuta'] },
   winUpdate:          { diff: 'easy',   tags: ['dator'] },
@@ -3062,6 +3119,7 @@ elevatorVsStairs: { diff: 'medium', tags: ['arkad'] },
   pipEscape:          { diff: 'medium', tags: ['dator'] },
   deviceUnlock:       { diff: 'medium', tags: ['dator', 'pussel'] },
   lowerVolume:        { diff: 'medium', tags: ['dator'] },
+  bankLaserMaze: { diff: 'hard', tags: ['pussel', 'arkad'] },
   capsLock:           { diff: 'easy',   tags: ['dator'] },
   inverted:           { diff: 'hard',   tags: ['dator'] },
   findCharger:        { diff: 'easy',   tags: ['dator'] },
@@ -3392,6 +3450,8 @@ function openSettings() {
   document.getElementById('set-allow-luck').checked = SETTINGS.allowLuck !== false;
   document.getElementById('set-lightgun-flash').checked = SETTINGS.lightgunFlash !== false;
   document.getElementById('set-stream-safe').checked = !!SETTINGS.streamSafe;
+  document.getElementById('set-game-mode').value = SETTINGS.gameMode || 'classic';
+document.getElementById('set-tutorial-countdown').checked = true;
   document.getElementById('set-boss').value = String(SETTINGS.bossEvery);
   document.getElementById('set-tutorial-countdown').checked = !!SETTINGS.tutorialCountdown;
   document.getElementById('set-lightgun-mode').value = SETTINGS.lightgunType || 'off';
@@ -3413,7 +3473,8 @@ function saveAndCloseSettings() {
 localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS));
   SETTINGS.difficulty = document.getElementById('set-difficulty').value || 'medium';
   SETTINGS.antiCheat = document.getElementById('set-anticheat').checked;
-  SETTINGS.tutorialCountdown = document.getElementById('set-tutorial-countdown').checked;
+  SETTINGS.gameMode = document.getElementById('set-game-mode').value || 'classic';
+SETTINGS.tutorialCountdown = true; // Alltid på!
 
   const chosenGun = document.getElementById('set-lightgun-mode').value;
   document.getElementById('settings-overlay').classList.add('hidden');
@@ -3573,7 +3634,9 @@ function updateHUD(lostIndex = -1) {
   }
 
   if (hudLives) {
-    if (maxL > 12) {
+    if (SETTINGS.gameMode === 'casual') {
+      hudLives.innerHTML = `<span style="font-family:var(--font-num); font-size:22px; color:#2ecc71;">☕ CASUAL (Oändligt)</span>`;
+    } else if (maxL > 12) {
       const blinkCls = losingHeartIndex >= 0 ? ' losing' : '';
       hudLives.innerHTML = `<img src="mario_head.jfif" class="hud-life-icon${blinkCls}" alt="Liv"> <span style="font-family:var(--font-num); font-size:26px; color:#ffeb3b;">× ${lives}</span>`;
     } else {
@@ -4250,12 +4313,12 @@ const GENERIC_FAIL_SOUNDS = [
 
 // Spel som redan har egna unika fail-ljud i sin egen kod (så vi inte spelar dubbelt!)
 const GAMES_WITH_OWN_FAIL_SFX = [
-  'noKamek', 'slots', 'cutWire', 'kamekChests', 'bombBalance', 'topDownElimination', 'sonicRingArena' , 'mario64Slide', 'boss_bowser', 'spaceGauntlet', 'neonOverlordBoss', 'virusCleanupCRT', 'levelCrossing', 'boss_eggman', 'noMuteButton', 'scratchTicket',
+  'noKamek', 'slots', 'cutWire', 'kamekChests', 'bombBalance', 'topDownElimination', 'paintSwedenFlag', 'bankLaserMaze', 'sonicRingArena' , 'mario64Slide', 'boss_bowser', 'spaceGauntlet', 'neonOverlordBoss', 'virusCleanupCRT', 'levelCrossing', 'boss_eggman', 'noMuteButton', 'scratchTicket',
   'boss_cortex', 'dodgeArena', 'arenaFight', 'securityDoor', 'toadFence', 'biathlon', 'puzzleFolder', 'deviceUnlock', 'boomboxFreezeRun',
   'autoplayAd', 'parking', 'policeChase', 'rps', 'coinFlip', 'usbBrake', 'carRadioCheckpoint', 'cancelSub', 'pdfNoExt', 'closeTabs',
   'cookieBanner', 'download99', 'duckHunt', 'findCharger', 'tugOfWar', 'hackAudio', 'sniperRange',
   'buttonMash', 'diceBlock', 'hotRopeJump', 'quickDraw', 'catchGlass', 'kamekBowserSurvive', 'crashBoulder',
-  'shellParry', 'answerPhone', 'captcha', 'fakeDownload', 'videoQuality',
+  'shellParry', 'answerPhone', 'captcha', 'fakeDownload', 'videoQuality', 'airBombDrop',
   'doubleClickFaces', 'stereoEar', 'scrollPump', 'bowserBlast', 'dayAtRaces',
   'destroySpeaker', 'mario1_1', 'trainTransfer', 'rotaryPhone', 'retroDeckStop',
   'modernAudioHunt', 'balloonCourse', 'bossPairOfAces', 'bossNGin'
@@ -4378,10 +4441,15 @@ function resolveMicrogame(won, customText = null) {
     const drop = loseStreak >= 2 ? 0.18 : 0.10;
     speedMult = Math.max(0.85, +(speedMult - drop).toFixed(2));
 
-    lives = Math.max(0, lives - 1);
-    showBanner(customText || 'MISSLYCKADES!', '#ff5252');
-    // Skicka in indexet på det förlorade hjärtat så att just det blinkar innan det släcks!
-    updateHUD(lives);
+    if (SETTINGS.gameMode === 'casual') {
+      showBanner(customText || 'MISSLYCKADES!', '#ff5252');
+      updateHUD();
+    } else {
+      lives = Math.max(0, lives - 1);
+      showBanner(customText || 'MISSLYCKADES!', '#ff5252');
+      // Skicka in indexet på det förlorade hjärtat så att just det blinkar innan det släcks!
+      updateHUD(lives);
+    }
   }
 }
 
@@ -4473,6 +4541,20 @@ function drawAmmoBar(ctx, ammo, maxAmmo) {
   ctx.restore();
 }
 
+const DPAD_ONLY_GAMES = [
+  'mario1_1', 'froggerArcade', 'mario64Slide', 'crashBoulder', 'bankLaserMaze',
+  'hotRopeJump', 'tugOfWar', 'buttonMash', 'usbMash', 'topDownElimination',
+  'parking', 'policeChase', 'timing', 'catchGlass', 'shellParry', 'quickDraw',
+  'diceBlock', 'trainTransfer', 'boomboxFreezeRun', 'levelCrossing', 'usbBrake'
+];
+
+const KEYBOARD_TEXT_GAMES = [
+  'spell', 'sequence', 'winLogin', 'hackAudio', 'cancelSub', 'rebusVector', 'capsLock'
+];
+
+// Profiler: 'all' | 'nes_snes' | 'ps1_dpad' | 'gc_ps1_analog' | 'wii' | 'switch' | 'modern'
+SETTINGS.controllerProfile = SETTINGS.controllerProfile || 'all';
+
 /* =========================================================
    5. SPELFLÖDE & LOOP
    ========================================================= */
@@ -4486,9 +4568,9 @@ function drawAmmoBar(ctx, ammo, maxAmmo) {
   return diffOk && tagOk;
 }
 const FLASH_WARN_GAMES = [
-  'shoot', 'targetOrCow', 'duckHunt', 'arenaFight', 'biathlon', 'sniperRange',
+  'shoot', 'targetOrCow', 'duckHunt', 'arenaFight', 'biathlon', 'sniperRange', 'airBombDrop',
   'balloonBattle', 'arcadeScore10k', 'destroySpeaker', 'boomboxAssault', 'sonicRingArena',
-  'protectToad', 'kamekBowserSurvive', 'spaceGauntlet',
+  'protectToad', 'kamekBowserSurvive', 'spaceGauntlet', 'friendOrFoeShoot', 'quickTargetScore',
   'boss_kamek', 'boss_bowser', 'bossPairOfAces', 'neonOverlordBoss', 'bossNGin'
 ];
 
@@ -4516,6 +4598,16 @@ function getLightFlashWarning(game) {
   return null;
 }
 
+function isAimingAtTarget(mx, my, list, pad = 10) {
+  if (!Array.isArray(list)) return false;
+  return list.some(t => {
+    if (!t || t.alive === false || t.hit || t.dead) return false;
+    if (t.isHostile === false) return false; // Gör inte siktet rött på snälla varelser!
+    const r = t.r || t.radius || 32;
+    return Math.hypot(mx - t.x, my - t.y) <= r + pad;
+  });
+}
+
 function pickNextGame() {
   FX.reset();
   round++;
@@ -4530,6 +4622,12 @@ function pickNextGame() {
   // Respektera spelarens valda styrningsläge
   if (INPUT_MODE === 'gamepad' && g.requiresKeyboard) return false;
   if (INPUT_MODE === 'touch' && g.requiresKeyboard) return false;
+  const prof = SETTINGS.controllerProfile || 'all';
+  if (prof === 'nes_snes' || prof === 'ps1_dpad') {
+    if (!DPAD_ONLY_GAMES.includes(g.id)) return false;
+  } else if (prof === 'gc_ps1_analog' || prof === 'wii' || prof === 'switch' || prof === 'modern') {
+    if (KEYBOARD_TEXT_GAMES.includes(g.id)) return false;
+  }
 
   // Respektera om spelaren bockat ur mick/kamera även om de finns inkopplade
   if (g.requiresMic && (!hasMic || !SENSOR_OPTS.mic)) return false;
@@ -4612,6 +4710,15 @@ function closeHowToPlay() {
 
 function startRun() {
   initAudio();
+
+  // Starta spelet i fullskärm automatiskt (kräver användarklick, vilket knappen STARTA SPEL ger)
+  const el = document.documentElement;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!isFs) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) req.call(el).catch(() => {});
+  }
+
   lives = SETTINGS.startLives || 4;
   maxLivesDisplay = lives;
   losingHeartIndex = -1;
@@ -4623,7 +4730,14 @@ function startRun() {
   lastGameId = null;
   document.getElementById('start-overlay').classList.add('hidden');
   document.getElementById('gameover-overlay').classList.add('hidden');
-  pickNextGame();
+  if (typeof MP_TUTORIAL !== 'undefined' && typeof MP_TUTORIAL.openFirstIntro === 'function') {
+    MP_TUTORIAL.shownIntro = false;
+    MP_TUTORIAL.openFirstIntro(() => {
+      pickNextGame();
+    });
+  } else {
+    pickNextGame();
+  }
 }
 
 function showMenu() {
@@ -4863,6 +4977,7 @@ const OUTDOOR_GAMES = [
   'duckHunt',           // Duck Hunt
   'targetOrCow',        // Måltavlor eller kossor
   'quickDraw',          // Vilda Västern-duell
+  'airBombDrop',
   'crashBoulder',       // <--- NY: Stenbumlingen får nattläge!
   'shellParry',         // Sparka tillbaka gröna skalet
   'tugOfWar',           // Dragkamp mot Bowser
@@ -5044,6 +5159,15 @@ const GAME_GUIDE_DATA = [
     sensory: 'Pulserande bakgrund i takt med musiken och kraftig explosion vid vinst/lavafall.'
   },
   {
+  name: 'Bankrån: Laserlabyrint',
+  diff: 'hard', diffText: '🔴 Svår', cat: ['puzzle', 'action'],
+  mission: 'Ta dig förbi de röda lasertrådarna fram till bankvalvet (💰)! Varje gång du nuddar en laser hörs "BEEP!" och du tappar 6 sekunder från timern. För många beep triggar larmet och ger fail!',
+  controls: 'WASD / Piltangenter eller dra tjuven med musen.',
+  audio: 'Beep-signal (beep.mp3) vid laserträff, pengaljud vid vinst och inbrottslarm (burglar-alarm.mp3) vid fail.',
+  hardware: 'Tangentbord eller Mus.',
+  sensory: 'Röd skärmblink och larmsiren vid för många laserträffar.'
+},
+  {
     name: 'Hinderbana: Förstör Bandspelaren (bandspelare.jfif)',
     diff: 'hard', diffText: '🔴 Svår', cat: ['action'],
     mission: 'Steg 1: Hoppa över taggar och hämta nyckeln. Steg 2: Lås upp rätt färglås. Steg 3: Kasta bomber och skjut sönder bandspelaren (100% HP) innan låten tar slut!',
@@ -5080,6 +5204,15 @@ const GAME_GUIDE_DATA = [
     sensory: 'Blinkande blåljus/rödlysen och skärmskak vid krasch.'
   },
   {
+  name: 'Måla Sveriges flagga',
+  diff: 'medium', diffText: '🟡 Mellan', cat: ['puzzle', 'action'],
+  mission: 'Måla Sveriges flagga (blått fält + gult kors) med penseln! Färgen tar slut – klicka på blå eller gul färgburk för att fylla på. Klicka bort fiender som försöker kladda ner flaggan, och tryck KLAR! när du är färdig.',
+  controls: 'Mus (håll inne för att måla, klicka på burkar för att byta/fylla på färg, klicka på fiender).',
+  audio: 'Pling vid påfyllning, träffljud på fiender och applåder vid godkänd flagga.',
+  hardware: 'Mus.',
+  sensory: 'Lugn grafik med enstaka popups.'
+},
+  {
     name: 'Toads elstängsel',
     diff: 'hard', diffText: '🔴 Svår', cat: ['action'],
     mission: 'Klicka, håll inne och dra Toad genom den smala korridoren till stjärnan utan att nudda väggarna eller släppa musknappen (ingen timer).',
@@ -5106,6 +5239,15 @@ const GAME_GUIDE_DATA = [
     hardware: 'Mus.',
     sensory: 'Lila bakgrund, inga plötsliga blixtar.'
   },
+  {
+  name: 'Tidsbomb i luften (Fallskärmsbomber)',
+  diff: 'medium', diffText: '🟡 Mellan', cat: ['action'],
+  mission: 'Skjut ner fallskärmsbomberna innan deras nedräkning når 0 eller de slår i marken! Svårare nivåer ger fler bomber och färre tillåtna missar. Tar skotten slut dyker en stor "LADDA OM!"-ruta upp över skärmen.',
+  controls: 'Vänsterklick = skjut, Högerklick = sikta (zoom/precision), R = ladda om.',
+  audio: 'Skottljud (pang.mp3), omladdning (reload.mp3) och explosioner.',
+  hardware: 'Mus + Tangentbord.',
+  sensory: 'Valfri vit helskärmsblixt (ljuspistol-läge) vid skott och blinkande röd "LADDA OM!"-ruta.'
+},
   {
   name: 'Balansera bomberna (Jämn vikt)',
   diff: 'medium', diffText: '🟡 Mellan', cat: ['puzzle'],
@@ -5317,6 +5459,15 @@ const GAME_GUIDE_DATA = [
     hardware: 'Mus.',
     sensory: 'Stort rött X vid fel ordning.'
   },
+  {
+  name: 'Rebus-spel (Vektorbilder)',
+  diff: 'medium', diffText: '🟡 Mellan', cat: ['puzzle'],
+  mission: 'Lös rebusen med vektorritade bilder, "+" och "-" (t.ex. S + tegelsten - T + båt = SEGELBÅT), skriv in svaret och klicka KOLLA!',
+  controls: 'Tangentbord (A–Ö, Backspace, Enter) + Mus (klicka KOLLA).',
+  audio: 'Klickljud vid inmatning, Windows-felljud vid fel svar och applåder vid rätt.',
+  hardware: 'Tangentbord + Mus.',
+  sensory: 'Lugn grafik utan blixtar.'
+},
   {
     name: 'Hitta den udda symbolen',
     diff: 'easy', diffText: '🟢 Lätt', cat: ['puzzle'],
